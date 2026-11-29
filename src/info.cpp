@@ -18,14 +18,15 @@ info::info(int base_Health){
 }
 
 void info::heal(int value){
-    if (health + value > maxHealth) {
+
+    if (value < 0) { // if you heal negative value
+        damage(-value); // run through damage for its checks
+    } else if (health + value > maxHealth) { // if value is not negative then go through this instead
         health = maxHealth;
     } else {
         health += value;
     }
-    if (value < 0) { // if you heal negative value
-        damage(-value); // run through damage for its checks
-    }
+
 }
 
 void info::damage(int value) {
@@ -45,7 +46,7 @@ void info::damage(int value) {
         if (health - remainingDamage > 0) {
             health -= remainingDamage;
         }
-        else {
+        else { // prevents overkill
             health = 0;
         }
     }

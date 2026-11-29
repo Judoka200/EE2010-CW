@@ -22,7 +22,8 @@ file(COPY ${CMAKE_SOURCE_DIR}/assets
 file(GLOB SOURCES CONFIGURE_DEPENDS src/*.cpp)
 list(FILTER SOURCES EXCLUDE REGEX ".*/main(_1)?\\.cpp$")
 
-add_library(game STATIC ${SOURCES})
+add_library(game STATIC ${SOURCES}
+)
 target_include_directories(game PUBLIC src)
 
 # ---- SFML UI (src/main.cpp) ----
