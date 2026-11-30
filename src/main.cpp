@@ -936,7 +936,7 @@ int main() {
 
             while (window.isOpen() && a.t < 1.f) {
            
-                a.t += clk.restart().asSeconds() / 1.5f;   //1.5 = seconds per clash
+                a.t += clk.restart().asSeconds() / 1.f;   //1.5 = seconds per clash
                 float t = std::min(a.t, 1.f); 
                 float fly = std::min(t / 0.3f, 1.f);  
                 bool showNumber = t >= 0.3f;                         //rest = hold with the number shown
@@ -1310,11 +1310,11 @@ int main() {
                 shrinkToFit(nameText, cardSize.x - 16.f);
                 window.draw(nameText);
  
-                // card id (just below the name)
-                sf::Text idText(font, "ID: " + std::to_string(hand[i]->iD()), 14);
-                idText.setFillColor(sf::Color(60, 60, 60));
-                centerText(idText, {centerX, top + 50.f});
-                window.draw(idText);
+                // // card id (just below the name)
+                // sf::Text idText(font, "ID: " + std::to_string(hand[i]->iD()), 14);
+                // idText.setFillColor(sf::Color(60, 60, 60));
+                // centerText(idText, {centerX, top + 50.f});
+                // window.draw(idText);
  
                 // attack value (below the id)
                 sf::Text attackDmg(font, "value: " + std::to_string(hand[i]->getAttack()), 14);
@@ -1323,7 +1323,7 @@ int main() {
                 window.draw(attackDmg);
 
                 // attack type
-                if (hand[i]->getAttackType() == 3) {
+                if (hand[i]->getAttackType() == ATKTYPE::def) {
                     sf::Text attackType(font,"Type: defend", 14);
                     attackType.setFillColor(sf::Color(60, 60, 60));
                     centerText(attackType, {centerX, top + 90.f});
@@ -1334,6 +1334,11 @@ int main() {
                     centerText(attackType, {centerX, top + 90.f});
                     window.draw(attackType);
                 }
+
+                sf::Text eCost(font, "Cost: " + std::to_string(hand[i]->getCost()), 14);
+                eCost.setFillColor(sf::Color(60,60,60));
+                centerText(eCost, {centerX,top + 110.f});
+                window.draw(eCost);
 
                 // special effect
                 if (hand[i]->getProperty() == CardProperty::none) { // drawing on multiple lines to show card does nothing special
