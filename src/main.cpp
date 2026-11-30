@@ -669,7 +669,9 @@ int main() {
     std::vector<Slot> enemySlots = makeSlots(enemyPos.x + 70.f);
     int selectedCard = -1;  //card thats selected (-1=none)
     int selectedSlot = -1;  //slot thats selected (-1=none)
- 
+    
+    bool showTargetWarning = false;
+
     //determines the color of the arrows drawn from your action slot to theirs
     //1st arrow = yellow, 2nd = red, 3rd = orange
     std::vector<int> arrowOrder;
@@ -1078,17 +1080,37 @@ int main() {
                     enemyIcons.clear();
                 }
             }
-
-
-
             if (const auto* click = event->getIf<sf::Event::MouseButtonPressed>()) {
                 sf::Vector2f m = window.mapPixelToCoords(click->position);
                 if (click->button == sf::Mouse::Button::Left) {
                     if (turnButton.getGlobalBounds().contains(m)) {
 
-                        playClashes();
-                        resolveTurn();
-                        turnNumber++;
+                        bool isTargeting = false;
+                        for ( Slot p : playerSlots){
+                            if (p.target >=0){
+                                isTargeting = true;
+                                break;
+                            }
+                        }
+                        
+
+                        for (const Slot& s : playerSlots) {
+                            if (s.target >= 0) {
+                                isTargeting = true;
+                                break;
+                            }
+                        }
+
+                        if (!isTargeting) {
+                            showTargetWarning = true;
+                        } else {
+                            showTargetWarning = false;
+
+                            playClashes();
+                            resolveTurn();
+                            turnNumber++;
+                        }
+
                     } else {
                         int c = cardAt(m);
                         int ps = slotAt(playerSlots, m);
@@ -1244,6 +1266,24 @@ int main() {
         hintText.setOutlineThickness(3.f);
         hintText.setPosition({20.f, 15.f});
         window.draw(hintText);
+        if (showTargetWarning) {
+
+    // Black background behind warning
+    sf::RectangleShape warningBox({700.f, 45.f});
+    warningBox.setPosition({20.f, 15.f});
+    warningBox.setFillColor(sf::Color::Black);
+    warningBox.setOutlineThickness(2.f);
+    warningBox.setOutlineColor(sf::Color::White);
+    window.draw(warningBox);
+
+    // Warning text
+    sf::Text warningText(font, "Must target an opposing action slot!", 20);
+    warningText.setFillColor(sf::Color::Red);
+    warningText.setPosition({25.f, 15.f});
+    centerText(warningText, {350.f, 32.f});
+    window.draw(warningText);
+}
+        
  
         //drawing characters (status icons come from the real poison/madness/burning/bleed/block values)
         drawCharacter(window, font, playerPos, blue, "Player", p.getHealth(), playerShownHp, playerMaxHp,p.getBlock(),
