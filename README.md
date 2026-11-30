@@ -4,7 +4,7 @@
 
 
 
-![image](Documentation/classDiagram.png)
+![image](Documentation/classDiagram-final.png)
 
 
 09/11/26: TASK LIST
