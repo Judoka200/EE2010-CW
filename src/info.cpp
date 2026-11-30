@@ -63,7 +63,7 @@ void info::activateTurnStart(){
     activateStatus(1);
     //reset block
     
-    block = 0; 
+    // block = 0; 
 }
 
 void info::activateStatus(int type) {
