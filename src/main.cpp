@@ -545,7 +545,7 @@ int main() {
     //initialise player, enemies and which enemy we are on
     Player p(16);
     int stage = 0; // used to show which enemy we are on.
-    std::vector<enemy> e = loadEnemy("assets/card_lists/enemies.txt");
+    std::vector<enemy> e = loadEnemy("assets/card_lists/enemies.txt");  //vector of enemies to swap between
     p.deck().load("assets/card_lists/cards.txt");
     for (int i = 0; i < 5; ++i) p.deck().drawCard();
  
@@ -730,22 +730,22 @@ int main() {
 
         // process player card statuses and extra effects
         // properties as listed in cardTemplate.txt
-        if (playerCard->getProperty() == 1) {// heal X value
+        if (playerCard->getProperty() == CardProperty::heal) {// heal X value
 
             p.heal(playerCard->getPropertyVal());
 
-        } else if (playerCard->getProperty() == 2) { // draw X cards
+        } else if (playerCard->getProperty() == CardProperty::draw) { // draw X cards
 
             for (int j = 0; j < playerCard->getPropertyVal(); ++j) { //do x times
                 p.deck().drawCard();
             }
 
-        } else if (playerCard->getProperty() == 3) { // deal madness + X damage
+        } else if (playerCard->getProperty() == CardProperty::doMadness) { // deal madness + X damage
 
             e[stage].activateStatus(2);
             e[stage].damage(playerCard->getPropertyVal());
 
-        } else if (playerCard->getProperty() == 4) { // deal damage equal the current build up of x status
+        } else if (playerCard->getProperty() == CardProperty::doStatus) { // deal damage equal the current build up of x status
             switch (playerCard->getPropertyVal()) {
                 case 1:
                     e[stage].damage(e[stage].getPoison());
@@ -784,16 +784,16 @@ int main() {
 
         //enemy effects to player excluding draw cards as they would break things
 
-        if (enemySlots[i].c->getProperty() == 1) {// heal X value to player
+        if (enemySlots[i].c->getProperty() == CardProperty::heal) {// heal X value to player
 
             e[stage].heal(enemySlots[i].c->getPropertyVal());
 
-        } else if (enemySlots[i].c->getProperty() == 3) { // deal madness + X damage
+        } else if (enemySlots[i].c->getProperty() == CardProperty::doMadness) { // deal madness + X damage
 
             p.activateStatus(2);
             p.damage(enemySlots[i].c->getPropertyVal());
 
-        } else if (enemySlots[i].c->getProperty() == 4) { // deal damage equal the current build up of x status
+        } else if (enemySlots[i].c->getProperty() == CardProperty::doStatus) { // deal damage equal the current build up of x status
             switch (enemySlots[i].c->getPropertyVal()) {
                 case 1:
                     p.damage(p.getPoison());
@@ -1106,7 +1106,6 @@ int main() {
                       playerIcons, iconTextures);
         drawCharacter(window, font, enemyPos, red, e[stage].getname(), e[stage].getHealth(), enemyShownHp, e[stage].getMaxHealth(),e[stage].getBlock(),
                       enemyIcons, iconTextures);
- 
         //action slots
         for (int i = 0; i < 3; ++i) {
             drawSlot(window, font, enemySlots[i], red, false, i == hoveredEnemySlot);
@@ -1193,7 +1192,7 @@ int main() {
                 }
 
                 // special effect
-                if (hand[i]->getProperty() == 0) { // drawing on multiple lines to show card does nothing special
+                if (hand[i]->getProperty() == CardProperty::none) { // drawing on multiple lines to show card does nothing special
 
                     sf::Text effectType(font, "Nothing", 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
@@ -1204,21 +1203,21 @@ int main() {
                     centerText(effectType2, {centerX, top + 150.f});
                     window.draw(effectType2);
 
-                } else if (hand[i]->getProperty() == 1) { // draws the amount of healing recieved
+                } else if (hand[i]->getProperty() == CardProperty::heal) { // draws the amount of healing recieved
 
                     sf::Text effectType(font, "Heal " + std::to_string(hand[i]->getPropertyVal()) + "hp", 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
                     centerText(effectType, {centerX, top + 130.f});
                     window.draw(effectType);
 
-                } else if (hand[i]->getProperty() == 2) { // draws the amount of draws the card does
+                } else if (hand[i]->getProperty() == CardProperty::draw) { // draws the amount of draws the card does
 
                     sf::Text effectType(font, "Draw: " + std::to_string(hand[i]->getPropertyVal()), 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
                     centerText(effectType, {centerX, top + 130.f});
                     window.draw(effectType);
 
-                } else if (hand[i]->getProperty() == 3) { // draws trigger and madness on seperate lines
+                } else if (hand[i]->getProperty() == CardProperty::doMadness) { // draws trigger and madness on seperate lines
 
                     sf::Text effectType(font, "Trigger", 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
@@ -1229,7 +1228,7 @@ int main() {
                     centerText(effectType2, {centerX, top + 150.f});
                     window.draw(effectType2);
 
-                } else if (hand[i]->getProperty() == 4) { // draws Poison and Damage on seperate lines
+                } else if (hand[i]->getProperty() == CardProperty::doStatus) { // draws Poison and Damage on seperate lines
                     if (hand[i]->getPropertyVal() == 1) {
                         sf::Text effectType(font, "Posion", 14);
                         effectType.setFillColor(sf::Color(60, 60, 60));

@@ -4,7 +4,7 @@
 
 #include "card.h"
 
-    card::card(int id, std::string name, int cost, int atkval, int atkrange, ATKTYPE atktype, int poison , int madness , int burning, int bleeding, int specialP, int specialPVal,bool exclusive) :
+    card::card(int id, std::string name, int cost, int atkval, int atkrange, ATKTYPE atktype, int poison , int madness , int burning, int bleeding, CardProperty specialP, int specialPVal,bool exclusive) :
     id(id),
     name(name),
     eCost(cost),
@@ -46,5 +46,5 @@ int card::getCost()  const { return eCost; }
 int card::iD() const { return id; }
 
 std::string card::getName() const { return name; }
-int card::getProperty() const { return specialProperty; }
+CardProperty card::getProperty() const { return specialProperty; }
 int card::getPropertyVal() const { return specialPropertyVal; }
