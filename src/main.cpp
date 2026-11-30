@@ -143,7 +143,7 @@ static void centerText(sf::Text& t, sf::Vector2f center) {
     t.setPosition(center);
 }
  
-//shrinks text so it fits inside width specified (maxW) (call AFTER centerText so it stays centred)
+//shrinks text so it fits inside width specified (maxW) (call AFTER centerText so it stays centerd)
 static void shrinkToFit(sf::Text& t, float maxW) {
     float w = t.getLocalBounds().size.x;
     if (w > maxW) t.setScale({maxW / w, maxW / w});
@@ -245,6 +245,13 @@ struct FlyingCard {
     float t = 0.f;
 };
 
+struct ClashAnimation{
+    card* playerCard = nullptr;
+    card* enemyCard  = nullptr;
+    sf::Vector2f playerStart;
+    sf::Vector2f enemyStart;
+    float t = 0.f;
+};
 
 static float easeOutCubic(float t) {
     float u = 1.f - t;
@@ -677,13 +684,13 @@ int main() {
     #pragma region  En turn
     auto enemyTurn = [&](enemy& en) {
         for (int i = 0; i < 3; i++) {
-            if (enemySlots[i].c != nullptr) {
+            if (enemySlots[i].c != nullptr) { // checks for empty 
                 continue;
             }
  
-            card* enemyCard = en.enemyact();
+            card* enemyCard = en.enemyact();    // random card from enemy hand
  
-            if (enemyCard == nullptr) {
+            if (enemyCard == nullptr) { // checks for empty 
                 break;
             }
             enemySlots[i].c = enemyCard;
@@ -692,6 +699,7 @@ int main() {
         }
     };
     #pragma endregion
+
         enemyTurn(e[stage]);
  
     std::vector<card*> hand;    //shortcut variale  
@@ -839,11 +847,146 @@ int main() {
     //start of next turn prep
     e[stage].activateTurnStart();   // poison etc. + resets enemy block
     p.activateTurnStart();   // energy back to 3, status effects, draws a card
+
+    // check if killed enemy 
         if  (e[stage].getHealth() == 0 && !(stage == e.size())) {
             stage++;// shift new enemy in
         }
     enemyTurn(e[stage]);         // refill enemy slots
     syncHand();
+    };
+
+
+    auto playClashes = [&]() {
+
+        //make one ClashAnimation per player card, then one per untargeted enemy card
+        std::vector<ClashAnimation> list;
+        bool targeted[3] = {false, false, false}; //enemy slots to check against 
+
+        // go through playerSlots cards:
+        // - create new clash animation 
+        for (int i = 0; i < 3; ++i) {
+            if (!playerSlots[i].c) continue;
+
+            ClashAnimation anim; //create clash animation for this slot 
+
+            // add cards 
+            anim.playerCard = playerSlots[i].c;
+            anim.playerStart = playerSlots[i].pos;
+            
+            int tg = playerSlots[i].target;
+            if (tg >= 0 && tg < 3 && enemySlots[tg].c) { // check target is a slot
+                anim.enemyCard = enemySlots[tg].c;
+                anim.enemyStart = enemySlots[tg].pos;
+                targeted[tg] = true;
+            }
+            list.push_back(anim);
+        }
+
+        // animations untargeted enemy cards
+        for (int i = 0; i < 3; ++i) {
+            if (!enemySlots[i].c || targeted[i]) continue;
+            ClashAnimation a;
+            a.enemyCard = enemySlots[i].c;
+            a.enemyStart = enemySlots[i].pos;
+            list.push_back(a);
+        }
+        if (list.empty()) return; // no cards in action slots 
+
+
+        
+        //take a snapshot of the scene and copy use it as a texture so we dont need to redraw every time
+        window.clear(sf::Color::Black);
+        
+        // Redraw the main things, hand isnt included 
+        window.draw(cave);
+
+        drawCharacter(window, font, playerPos, blue, "Player", p.getHealth(), playerShownHp,
+                    playerMaxHp, p.getBlock(), playerIcons, iconTextures);
+        drawCharacter(window, font, enemyPos, red, e[stage].getname(), e[stage].getHealth(),
+                    enemyShownHp, e[stage].getMaxHealth(), e[stage].getBlock(), enemyIcons, iconTextures);
+
+        for (int i = 0; i < 3; ++i) {
+            drawSlot(window, font, enemySlots[i], red, false, false);
+            drawSlot(window, font, playerSlots[i], blue, false, false);
+        }
+        drawBattleLog(window, font, battleLog);
+
+        
+        // Take snapshow 
+        sf::Texture snapshot(window.getSize());
+        snapshot.update(window);
+        sf::Sprite background(snapshot);
+
+        // scale snapshot correctly for diffrent res
+        sf::Vector2f viewSize = window.getView().getSize();
+        background.setScale({viewSize.x / static_cast<float>(snapshot.getSize().x), viewSize.y / static_cast<float>(snapshot.getSize().y)});
+        background.setPosition(window.getView().getCenter() - viewSize / 2.f);
+
+
+        const char* typeNames[4] = {"slash", "stab", "strike", "defend"};
+        const float iconBig = 120.f;                       //icon size once it reaches the center
+        const sf::Vector2f center(kGameW / 2.f, 320.f);
+        sf::Clock clk;
+
+        //one clash at a time
+        for (ClashAnimation& a : list) {
+            a.t = 0.f;  // start time at 0 
+            clk.restart();
+
+            while (window.isOpen() && a.t < 1.f) {
+           
+                a.t += clk.restart().asSeconds() / 1.5f;   //1.5 = seconds per clash
+                float t = std::min(a.t, 1.f); 
+                float fly = std::min(t / 0.3f, 1.f);  
+                bool showNumber = t >= 0.3f;                         //rest = hold with the number shown
+
+                window.draw(background);   // show the snapshot of window
+
+                //draws one icon flying from its slot to targetX, then the bold number under it
+                auto drawSide = [&](card* c, sf::Vector2f start, float targetX) {
+                    if (!c) return;
+
+                    sf::Vector2f target(targetX, center.y);
+
+                    sf::Vector2f pos = start + (target - start) * fly;
+
+                    int type = c->getAttackType();
+
+                    if (type >= 0 && type < 4) {
+                        auto it = iconTextures.find(typeNames[type]);
+
+                        if (it != iconTextures.end()) {
+                            sf::Sprite icon(it->second);
+                            icon.setPosition(pos - sf::Vector2f(60.f,60.f));
+                            icon.setScale({120.f / it->second.getSize().x, 120.f / it->second.getSize().y });
+
+                            window.draw(icon);
+                        }
+                    }
+
+                    // show the attack value number after icon stopped moving 
+                    if (showNumber) {
+                        sf::Text number(font, std::to_string(c->getAttack()), 48);
+                        number.setStyle(sf::Text::Bold);
+                        number.setFillColor(sf::Color::White);
+                        centerText(number, {pos.x, pos.y + 80.f});
+                        number.setOutlineColor(sf::Color::Black);
+                        number.setOutlineThickness(1.9f);
+                        window.draw(number);
+
+                    
+                    }
+
+                };                
+                // draw cards side by side if there a two. otherwise draw in 
+                bool both = a.playerCard && a.enemyCard;
+                drawSide(a.playerCard, a.playerStart, both ? center.x - 90.f : center.x);
+                drawSide(a.enemyCard,  a.enemyStart,  both ? center.x + 90.f : center.x);
+
+                window.display();
+            }
+        }
     };
 
     const sf::Vector2f cardSize = kHandCardSize;
@@ -943,7 +1086,7 @@ int main() {
                 if (click->button == sf::Mouse::Button::Left) {
                     if (turnButton.getGlobalBounds().contains(m)) {
 
-                        // Check that the player has actually played a card
+                        playClashes();
                         resolveTurn();
                         turnNumber++;
                     } else {
@@ -973,6 +1116,7 @@ int main() {
                                 
 
                                 card* played = hand[selectedCard];
+                                if (played->getAttackType() == ATKTYPE::def){}
                                 float lift = liftAmount[played];
                                 sf::Vector2f sz = cardSize * (1.f + 0.1f * (lift / cardLift));
                                 sf::Vector2f from(handStartX() + selectedCard * cardStep - (sz.x - cardSize.x) / 2.f,
@@ -1030,7 +1174,7 @@ int main() {
                 }
             }
         }
- 
+
         //hover state KEEP ORDER HERE
         sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
         int hoveredCard = cardAt(mouse);
@@ -1073,8 +1217,9 @@ int main() {
                 s.arrowT = std::min(1.f, s.arrowT + dt / arrowTime);
             }
         }
- 
-        //animate health bar drain
+
+        // ANIMATION
+        //- animate health bar drain
         //green bar drops instantly, red ghost bar eases down behind it
         auto drain = [&](float& shown, int hp) {
             if (shown < hp) shown = static_cast<float>(hp);       //healing: ghost snaps up
@@ -1083,7 +1228,6 @@ int main() {
         };
         drain(playerShownHp, p.getHealth());
         drain(enemyShownHp, e[stage].getHealth());
- 
         window.clear(sf::Color::Black);
         window.draw(cave);
  
