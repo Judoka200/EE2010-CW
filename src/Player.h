@@ -14,7 +14,7 @@ class Player: public info {
         int getMaxEnergy();
         void activateTurnStart() override; //runs strat of tuns stuff such as energy resetting and info's activateTurnStart
         bool playCard(card* , info&);
-        playerDeck& deck() {return Pdeck;}
+        playerDeck& deck();
         
         private:
         playerDeck Pdeck;

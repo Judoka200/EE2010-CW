@@ -74,5 +74,8 @@ bool Player::playCard(card* c, info& target){
 
  return true;
 
-
 }
+ 
+ playerDeck& Player::deck(){
+     return Pdeck;
+ }
