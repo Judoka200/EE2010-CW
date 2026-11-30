@@ -17,9 +17,3 @@ enum class CardProperty {
 };
 
 
-
-enum colours{
-    Default,    black,    red,    green,    yellow,
-    blue,    magenta,    cyan,    white,    RESET
-};
-
