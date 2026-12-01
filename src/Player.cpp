@@ -3,8 +3,8 @@
 
 // constructor - sets player health and starting energy
 Player::Player(int health) : info(health) {
-    energy = 5;
-    maxEnergy = 5;
+    energy = 8;
+    maxEnergy = 8;
 }
 
 
