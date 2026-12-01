@@ -3,8 +3,8 @@
 
 // constructor - sets player health and starting energy
 Player::Player(int health) : info(health) {
-    energy = 10;
-    maxEnergy = 10;
+    energy = 5;
+    maxEnergy = 5;
 }
 
 
@@ -32,19 +32,11 @@ int Player::getMaxEnergy(){
 void Player::activateTurnStart() {
     energy = maxEnergy;
     info::activateTurnStart();
-    for (int i = 0; i < 3; i++) {
-        if (Pdeck.getHand().size() < 7) {
-
-            Pdeck.drawCard();
-        }
-        else {
-            std::cout << "Hand Full" << std::endl;
-        }
-    }
-
+    Pdeck.drawCard();
+    Pdeck.drawCard();
+    Pdeck.drawCard();
 }
 
-/*
 [[depreaceated]]
 bool Player::playCard(card* c, info& target){   
     //check if card is in hand first
@@ -82,6 +74,8 @@ bool Player::playCard(card* c, info& target){
 
  return true;
 
-
 }
- */
+ 
+ playerDeck& Player::deck(){
+     return Pdeck;
+ }

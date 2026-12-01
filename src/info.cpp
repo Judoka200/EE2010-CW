@@ -21,7 +21,7 @@ void info::heal(int value){
 
     if (value < 0) { // if you heal negative value
         damage(-value); // run through damage for its checks
-    } else if (health + value > maxHealth) { // if value is not negative then go through this instead
+    } else if ((health + value) > maxHealth) { // if value is not negative then go through this instead
         health = maxHealth;
     } else {
         health += value;
@@ -63,7 +63,7 @@ void info::activateTurnStart(){
     activateStatus(1);
     //reset block
     
-    block = 0;
+    // block = 0; 
 }
 
 void info::activateStatus(int type) {

@@ -32,3 +32,7 @@ void enemy::addcard(card* newCard) {
     Edeck.getDeck().push_back(newCard);
 }
 
+playerDeck& enemy::deck(){
+    return Edeck;
+}
+

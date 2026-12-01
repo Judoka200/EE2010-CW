@@ -4,28 +4,19 @@
 
 
 
-![image](Documentation/classDiagram.png)
+![image](Documentation/classDiagram-final.png)
 
 
-09/11/26: TASK LIST
+30/11/26: TASK LIST
 
-**vivek:** 
-*drafting turn flow*
-- what happens where in the turn 
-- death checks, card draws etc
+**vivek + diya:** 
+- testing
 
-**mason & laurie:**
-*sfml exmaple*
-- layout of ui 
-- click detection 
-- hover detection?
-- opening window to view deck
+**mason + reuben:**
+- report and presentation
 
-**Diya:**
-*final classes*
-- complete player and enemy class cpp files 
+**laurie**
+- srs document
 
-**Reuben**
-*card designs (not garphical)* 
-garphical lol
-- make list of cards 
+**isaac**
+- try and get cards to visually play one at a time

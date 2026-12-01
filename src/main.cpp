@@ -245,6 +245,13 @@ struct FlyingCard {
     float t = 0.f;
 };
 
+struct ClashAnimation{
+    card* playerCard = nullptr;
+    card* enemyCard  = nullptr;
+    sf::Vector2f playerStart;
+    sf::Vector2f enemyStart;
+    float t = 0.f;
+};
 
 static float easeOutCubic(float t) {
     float u = 1.f - t;
@@ -555,7 +562,7 @@ int main() {
     //initialise player, enemies and which enemy we are on
     Player p(16);
     int stage = 0; // used to show which enemy we are on.
-    std::vector<enemy> e = loadEnemy("assets/card_lists/enemies.txt");
+    std::vector<enemy> e = loadEnemy("assets/card_lists/enemies.txt");  //vector of enemies to swap between
     p.deck().load("assets/card_lists/cards.txt");
     for (int i = 0; i < 5; ++i) p.deck().drawCard();
  
@@ -678,6 +685,9 @@ int main() {
     bool enemySlotSelected[3] = {false, false, false}; //Records whether an enemy slot is currently targeted.
     int playerSlotTarget[3] = {-1, -1, -1}; //Records which enemy slot a player slot was targeting. Needed for when right clicking player slots.
  
+    
+    bool showTargetWarning = false;
+
     //determines the color of the arrows drawn from your action slot to theirs
     //1st arrow = yellow, 2nd = red, 3rd = orange
     std::vector<int> arrowOrder;
@@ -692,13 +702,13 @@ int main() {
     #pragma region  En turn
     auto enemyTurn = [&](enemy& en) {
         for (int i = 0; i < 3; i++) {
-            if (enemySlots[i].c != nullptr) {
+            if (enemySlots[i].c != nullptr) { // checks for empty 
                 continue;
             }
  
-            card* enemyCard = en.enemyact();
+            card* enemyCard = en.enemyact();    // random card from enemy hand
  
-            if (enemyCard == nullptr) {
+            if (enemyCard == nullptr) { // checks for empty 
                 break;
             }
             enemySlots[i].c = enemyCard;
@@ -745,27 +755,22 @@ int main() {
 
         // process player card statuses and extra effects
         // properties as listed in cardTemplate.txt
-        if (playerCard->getProperty() == 1) {// heal X value
+        if (playerCard->getProperty() == CardProperty::heal) {// heal X value
 
             p.heal(playerCard->getPropertyVal());
 
-        } else if (playerCard->getProperty() == 2) { // draw X cards
+        } else if (playerCard->getProperty() == CardProperty::draw) { // draw X cards
 
             for (int j = 0; j < playerCard->getPropertyVal(); ++j) { //do x times
-                
-                // Doesn't draw if hand limit is reached.
-                if (p.deck().getHand().size() < 7) {
-
-                    p.deck().drawCard();
-                }
+                p.deck().drawCard();
             }
 
-        } else if (playerCard->getProperty() == 3) { // deal madness + X damage
+        } else if (playerCard->getProperty() == CardProperty::doMadness) { // deal madness + X damage
 
             e[stage].activateStatus(2);
             e[stage].damage(playerCard->getPropertyVal());
 
-        } else if (playerCard->getProperty() == 4) { // deal damage equal the current build up of x status
+        } else if (playerCard->getProperty() == CardProperty::doStatus) { // deal damage equal the current build up of x status
             switch (playerCard->getPropertyVal()) {
                 case 1:
                     e[stage].damage(e[stage].getPoison());
@@ -790,8 +795,6 @@ int main() {
         e[stage].addBurning(playerCard->getEff(3));
         e[stage].addBleed(playerCard->getEff(4));
 
-        
-
     }
 
     // cycle through enemy actions to resolve untargeted cards and enemy effects
@@ -806,16 +809,16 @@ int main() {
 
         //enemy effects to player excluding draw cards as they would break things
 
-        if (enemySlots[i].c->getProperty() == 1) {// heal X value to player
+        if (enemySlots[i].c->getProperty() == CardProperty::heal) {// heal X value to player
 
             e[stage].heal(enemySlots[i].c->getPropertyVal());
 
-        } else if (enemySlots[i].c->getProperty() == 3) { // deal madness + X damage
+        } else if (enemySlots[i].c->getProperty() == CardProperty::doMadness) { // deal madness + X damage
 
             p.activateStatus(2);
             p.damage(enemySlots[i].c->getPropertyVal());
 
-        } else if (enemySlots[i].c->getProperty() == 4) { // deal damage equal the current build up of x status
+        } else if (enemySlots[i].c->getProperty() == CardProperty::doStatus) { // deal damage equal the current build up of x status
             switch (enemySlots[i].c->getPropertyVal()) {
                 case 1:
                     p.damage(p.getPoison());
@@ -881,6 +884,148 @@ int main() {
     enemyTurn(e[stage]);         // refill enemy slots
     syncHand();
     
+    e[stage].activateTurnStart();   // poison etc. + resets enemy block
+    p.activateTurnStart();   // energy back to 3, status effects, draws a card
+
+    // check if killed enemy 
+        if  (e[stage].getHealth() == 0 && !(stage == e.size())) {
+            stage++;// shift new enemy in
+        }
+    enemyTurn(e[stage]);         // refill enemy slots
+    syncHand();
+    };
+
+
+    auto playClashes = [&]() {
+
+        //make one ClashAnimation per player card, then one per untargeted enemy card
+        std::vector<ClashAnimation> list;
+        bool targeted[3] = {false, false, false}; //enemy slots to check against 
+
+        // go through playerSlots cards:
+        // - create new clash animation 
+        for (int i = 0; i < 3; ++i) {
+            if (!playerSlots[i].c) continue;
+
+            ClashAnimation anim; //create clash animation for this slot 
+
+            // add cards 
+            anim.playerCard = playerSlots[i].c;
+            anim.playerStart = playerSlots[i].pos;
+            
+            int tg = playerSlots[i].target;
+            if (tg >= 0 && tg < 3 && enemySlots[tg].c) { // check target is a slot
+                anim.enemyCard = enemySlots[tg].c;
+                anim.enemyStart = enemySlots[tg].pos;
+                targeted[tg] = true;
+            }
+            list.push_back(anim);
+        }
+
+        // animations untargeted enemy cards
+        for (int i = 0; i < 3; ++i) {
+            if (!enemySlots[i].c || targeted[i]) continue;
+            ClashAnimation a;
+            a.enemyCard = enemySlots[i].c;
+            a.enemyStart = enemySlots[i].pos;
+            list.push_back(a);
+        }
+        if (list.empty()) return; // no cards in action slots 
+
+
+        
+        //take a snapshot of the scene and copy use it as a texture so we dont need to redraw every time
+        window.clear(sf::Color::Black);
+        
+        // Redraw the main things, hand isnt included 
+        window.draw(cave);
+
+        drawCharacter(window, font, playerPos, blue, "Player", p.getHealth(), playerShownHp,
+                    playerMaxHp, p.getBlock(), playerIcons, iconTextures);
+        drawCharacter(window, font, enemyPos, red, e[stage].getname(), e[stage].getHealth(),
+                    enemyShownHp, e[stage].getMaxHealth(), e[stage].getBlock(), enemyIcons, iconTextures);
+
+        for (int i = 0; i < 3; ++i) {
+            drawSlot(window, font, enemySlots[i], red, false, false);
+            drawSlot(window, font, playerSlots[i], blue, false, false);
+        }
+        drawBattleLog(window, font, battleLog);
+
+        
+        // Take snapshow 
+        sf::Texture snapshot(window.getSize());
+        snapshot.update(window);
+        sf::Sprite background(snapshot);
+
+        // scale snapshot correctly for diffrent res
+        sf::Vector2f viewSize = window.getView().getSize();
+        background.setScale({viewSize.x / static_cast<float>(snapshot.getSize().x), viewSize.y / static_cast<float>(snapshot.getSize().y)});
+        background.setPosition(window.getView().getCenter() - viewSize / 2.f);
+
+
+        const char* typeNames[4] = {"slash", "stab", "strike", "defend"};
+        const float iconBig = 120.f;                       //icon size once it reaches the center
+        const sf::Vector2f center(kGameW / 2.f, 320.f);
+        sf::Clock clk;
+
+        //one clash at a time
+        for (ClashAnimation& a : list) {
+            a.t = 0.f;  // start time at 0 
+            clk.restart();
+
+            while (window.isOpen() && a.t < 1.f) {
+           
+                a.t += clk.restart().asSeconds() / 1.f;   //1.5 = seconds per clash
+                float t = std::min(a.t, 1.f); 
+                float fly = std::min(t / 0.3f, 1.f);  
+                bool showNumber = t >= 0.3f;                         //rest = hold with the number shown
+
+                window.draw(background);   // show the snapshot of window
+
+                //draws one icon flying from its slot to targetX, then the bold number under it
+                auto drawSide = [&](card* c, sf::Vector2f start, float targetX) {
+                    if (!c) return;
+
+                    sf::Vector2f target(targetX, center.y);
+
+                    sf::Vector2f pos = start + (target - start) * fly;
+
+                    int type = c->getAttackType();
+
+                    if (type >= 0 && type < 4) {
+                        auto it = iconTextures.find(typeNames[type]);
+
+                        if (it != iconTextures.end()) {
+                            sf::Sprite icon(it->second);
+                            icon.setPosition(pos - sf::Vector2f(60.f,60.f));
+                            icon.setScale({120.f / it->second.getSize().x, 120.f / it->second.getSize().y });
+
+                            window.draw(icon);
+                        }
+                    }
+
+                    // show the attack value number after icon stopped moving 
+                    if (showNumber) {
+                        sf::Text number(font, std::to_string(c->getAttack()), 48);
+                        number.setStyle(sf::Text::Bold);
+                        number.setFillColor(sf::Color::White);
+                        centerText(number, {pos.x, pos.y + 80.f});
+                        number.setOutlineColor(sf::Color::Black);
+                        number.setOutlineThickness(1.9f);
+                        window.draw(number);
+
+                    
+                    }
+
+                };                
+                // draw cards side by side if there a two. otherwise draw in 
+                bool both = a.playerCard && a.enemyCard;
+                drawSide(a.playerCard, a.playerStart, both ? center.x - 90.f : center.x);
+                drawSide(a.enemyCard,  a.enemyStart,  both ? center.x + 90.f : center.x);
+
+                window.display();
+            }
+        }
     };
 
     const sf::Vector2f cardSize = kHandCardSize;
@@ -980,18 +1125,32 @@ int main() {
                 if (click->button == sf::Mouse::Button::Left) {
                     if (turnButton.getGlobalBounds().contains(m)) {
 
-                        // Check that the player has actually played a card
-                        // Only resolves turn if all enemy slots have been targeted.
-                        for (int i = 0; i < 3; i++) {
-                            if (enemySlotSelected[i] == false) {
-                                battleLog.push_back("Select a target for each action.");
+                        bool isTargeting = false;
+                        for ( Slot p : playerSlots){
+                            if (p.target >=0){
+                                isTargeting = true;
                                 break;
                             }
-                            if (i == 2) {
-                                resolveTurn();
-                                turnNumber++;
+                        }
+                        
+
+                        for (const Slot& s : playerSlots) {
+                            if (s.target >= 0) {
+                                isTargeting = true;
+                                break;
                             }
                         }
+
+                        if (!isTargeting) {
+                            showTargetWarning = true;
+                        } else {
+                            showTargetWarning = false;
+
+                            playClashes();
+                            resolveTurn();
+                            turnNumber++;
+                        }
+
                     } else {
                         int c = cardAt(m);
                         int ps = slotAt(playerSlots, m);
@@ -1019,6 +1178,7 @@ int main() {
                                 
 
                                 card* played = hand[selectedCard];
+                                if (played->getAttackType() == ATKTYPE::def){}
                                 float lift = liftAmount[played];
                                 sf::Vector2f sz = cardSize * (1.f + 0.1f * (lift / cardLift));
                                 sf::Vector2f from(handStartX() + selectedCard * cardStep - (sz.x - cardSize.x) / 2.f,
@@ -1061,6 +1221,13 @@ int main() {
                                 
                                 }
                                 //Could add else here but idk.
+                                playerSlots[selectedSlot].target = es;
+                                playerSlots[selectedSlot].arrowT = 0.f;  //arrow draws itself out again (also when re-aiming)
+                                //rmbr when this arrow was first drawn (re-aiming keeps its color)
+                                if (std::find(arrowOrder.begin(), arrowOrder.end(), selectedSlot) == arrowOrder.end()) {
+                                    arrowOrder.push_back(selectedSlot);
+                                }
+                                selectedSlot = -1;
                             }
                         } else {
                             selectedSlot = -1;  //clicked empty space
@@ -1095,7 +1262,6 @@ int main() {
                 }
             }
         }
- 
         //hover state KEEP ORDER HERE
         sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
         int hoveredCard = cardAt(mouse);
@@ -1138,8 +1304,9 @@ int main() {
                 s.arrowT = std::min(1.f, s.arrowT + dt / arrowTime);
             }
         }
- 
-        //animate health bar drain
+
+        // ANIMATION
+        //- animate health bar drain
         //green bar drops instantly, red ghost bar eases down behind it
         auto drain = [&](float& shown, int hp) {
             if (shown < hp) shown = static_cast<float>(hp);       //healing: ghost snaps up
@@ -1165,13 +1332,30 @@ int main() {
         hintText.setOutlineThickness(3.f);
         hintText.setPosition({20.f, 15.f});
         window.draw(hintText);
+        if (showTargetWarning) {
+
+    // Black background behind warning
+    sf::RectangleShape warningBox({700.f, 45.f});
+    warningBox.setPosition({20.f, 15.f});
+    warningBox.setFillColor(sf::Color::Black);
+    warningBox.setOutlineThickness(2.f);
+    warningBox.setOutlineColor(sf::Color::White);
+    window.draw(warningBox);
+
+    // Warning text
+    sf::Text warningText(font, "Must target an opposing action slot!", 20);
+    warningText.setFillColor(sf::Color::Red);
+    warningText.setPosition({25.f, 15.f});
+    centerText(warningText, {350.f, 32.f});
+    window.draw(warningText);
+}
+        
  
         //drawing characters (status icons come from the real poison/madness/burning/bleed/block values)
         drawCharacter(window, font, playerPos, blue, "Player", p.getHealth(), playerShownHp, playerMaxHp,p.getBlock(),
                       playerIcons, iconTextures);
         drawCharacter(window, font, enemyPos, red, e[stage].getname(), e[stage].getHealth(), enemyShownHp, e[stage].getMaxHealth(),e[stage].getBlock(),
                       enemyIcons, iconTextures);
- 
         //action slots
         for (int i = 0; i < 3; ++i) {
             drawSlot(window, font, enemySlots[i], red, false, i == hoveredEnemySlot);
@@ -1232,11 +1416,11 @@ int main() {
                 shrinkToFit(nameText, cardSize.x - 16.f);
                 window.draw(nameText);
  
-                // card id (just below the name)
-                sf::Text idText(font, "ID: " + std::to_string(hand[i]->iD()), 14);
-                idText.setFillColor(sf::Color(60, 60, 60));
-                centerText(idText, {centerX, top + 50.f});
-                window.draw(idText);
+                // // card id (just below the name)
+                // sf::Text idText(font, "ID: " + std::to_string(hand[i]->iD()), 14);
+                // idText.setFillColor(sf::Color(60, 60, 60));
+                // centerText(idText, {centerX, top + 50.f});
+                // window.draw(idText);
  
                 // attack value (below the id)
                 sf::Text attackDmg(font, "value: " + std::to_string(hand[i]->getAttack()), 14);
@@ -1245,7 +1429,7 @@ int main() {
                 window.draw(attackDmg);
 
                 // attack type
-                if (hand[i]->getAttackType() == 3) {
+                if (hand[i]->getAttackType() == ATKTYPE::def) {
                     sf::Text attackType(font,"Type: defend", 14);
                     attackType.setFillColor(sf::Color(60, 60, 60));
                     centerText(attackType, {centerX, top + 90.f});
@@ -1267,6 +1451,13 @@ int main() {
 
                 // special effect
                 if (hand[i]->getProperty() == 0) { // drawing on multiple lines to show card does nothing special
+                sf::Text eCost(font, "Cost: " + std::to_string(hand[i]->getCost()), 14);
+                eCost.setFillColor(sf::Color(60,60,60));
+                centerText(eCost, {centerX,top + 110.f});
+                window.draw(eCost);
+
+                // special effect
+                if (hand[i]->getProperty() == CardProperty::none) { // drawing on multiple lines to show card does nothing special
 
                     sf::Text effectType(font, "Nothing", 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
@@ -1277,21 +1468,21 @@ int main() {
                     centerText(effectType2, {centerX, top + 150.f});
                     window.draw(effectType2);
 
-                } else if (hand[i]->getProperty() == 1) { // draws the amount of healing recieved
+                } else if (hand[i]->getProperty() == CardProperty::heal) { // draws the amount of healing recieved
 
                     sf::Text effectType(font, "Heal " + std::to_string(hand[i]->getPropertyVal()) + "hp", 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
                     centerText(effectType, {centerX, top + 130.f});
                     window.draw(effectType);
 
-                } else if (hand[i]->getProperty() == 2) { // draws the amount of draws the card does
+                } else if (hand[i]->getProperty() == CardProperty::draw) { // draws the amount of draws the card does
 
                     sf::Text effectType(font, "Draw: " + std::to_string(hand[i]->getPropertyVal()), 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
                     centerText(effectType, {centerX, top + 130.f});
                     window.draw(effectType);
 
-                } else if (hand[i]->getProperty() == 3) { // draws trigger and madness on seperate lines
+                } else if (hand[i]->getProperty() == CardProperty::doMadness) { // draws trigger and madness on seperate lines
 
                     sf::Text effectType(font, "Trigger", 14);
                     effectType.setFillColor(sf::Color(60, 60, 60));
@@ -1302,7 +1493,7 @@ int main() {
                     centerText(effectType2, {centerX, top + 150.f});
                     window.draw(effectType2);
 
-                } else if (hand[i]->getProperty() == 4) { // draws Poison and Damage on seperate lines
+                } else if (hand[i]->getProperty() == CardProperty::doStatus) { // draws Poison and Damage on seperate lines
                     if (hand[i]->getPropertyVal() == 1) {
                         sf::Text effectType(font, "Posion", 14);
                         effectType.setFillColor(sf::Color(60, 60, 60));
@@ -1386,19 +1577,17 @@ int main() {
         }
  
         //energy circle
-        //Adjusted by Vivek
         window.draw(energyCircle);
         sf::Text energyText(font, std::to_string(p.getEnergy()) + "/" + std::to_string(maxEnergy),
-                            static_cast<unsigned int>(energyRadius * 30.f / 70.f));
+                            static_cast<unsigned int>(energyRadius * 48.f / 70.f));
         energyText.setFillColor(sf::Color::Black);
         centerText(energyText, energyPos + sf::Vector2f(energyRadius, energyRadius));
         window.draw(energyText);
  
         //begin turn button
-        //Adjusted by Vivek
         turnButton.setFillColor(overButton ? sf::Color(255, 255, 255) : sf::Color(235, 235, 235));
         window.draw(turnButton);
-        sf::Text turnText(font, " Begin Turn \n      " + std::to_string(turnNumber), 28);
+        sf::Text turnText(font, "Begin Turn " + std::to_string(turnNumber), 28);
         turnText.setFillColor(sf::Color::Black);
         centerText(turnText, turnButtonPos + turnButtonSize / 2.f);
         window.draw(turnText);

@@ -14,7 +14,7 @@ class enemy : public info {
     card* enemyact(); // returns a pointer to the random card the enemy is using
     std::string getname(); //returns the name of the enemy
     void addcard(card* card); //adds a card pointer to the enemy's deck array
-    playerDeck& deck() { return Edeck; }
+    playerDeck& deck();
 
     private:
     playerDeck Edeck;

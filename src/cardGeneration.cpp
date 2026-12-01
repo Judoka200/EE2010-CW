@@ -15,6 +15,17 @@ static int toInt(std::map<std::string, std::string>& data, const std::string& ke
     return std::stoi(data[key]);
 }
 
+static CardProperty toCardProperty(int value) {
+
+    switch (value) {
+        case 1: return CardProperty::heal;
+        case 2: return CardProperty::draw;
+        case 3: return CardProperty::doMadness;
+        case 4: return CardProperty::doStatus;
+        default: return CardProperty::none;
+    }
+}
+
 // !!! change these names to match your ATKTYPE enum in arcaneKnowledgeRepository.h !!!
 static ATKTYPE toAttackType(const std::string& s)
 {
@@ -44,7 +55,7 @@ static card makeCard(std::map<std::string, std::string>& data)
         toInt(data, "MadnessVal"),
         toInt(data, "BurningVal"),
         toInt(data, "BleedingVal"),
-        toInt(data, "SpecialProperty"),
+        toCardProperty(toInt(data, "SpecialProperty")),
         toInt(data, "SpecialPropertyVal"),
         ex == "true"
     );
