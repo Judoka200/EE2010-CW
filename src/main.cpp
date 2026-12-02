@@ -587,7 +587,19 @@ int main() {
     sf::Sprite cave(caveTexture);
     cave.setScale({kGameW / static_cast<float>(caveTexture.getSize().x),
                    kWindowH / static_cast<float>(caveTexture.getSize().y)});
- 
+
+    //MEW2 game over screen background
+    //stretched over whole window inc battle log
+    sf::Texture gameOverTexture;
+    if (!gameOverTexture.loadFromFile("assets/gameover.png")) {
+        std::cerr << "Could not load assets/gameover.png. Make sure it is copied next to the executable.\n";
+        return 1;
+    }
+    gameOverTexture.setSmooth(true);
+    sf::Sprite gameOverScreen(gameOverTexture);
+    gameOverScreen.setScale({kWindowW / static_cast<float>(gameOverTexture.getSize().x),
+                             kWindowH / static_cast<float>(gameOverTexture.getSize().y)});
+
     //card backgrounds (card-bg1.png, card-bg2.png, card-bg3.png)
     //each card gets one of these picked at random
     //keep this vector alive for the whole program, don't resize it after loading
@@ -1084,6 +1096,11 @@ int main() {
             if (event->is<sf::Event::Closed>()) {
                 window.close();
             }
+
+            //MEW2 player is deadTHEN ignore all other clicks and key presses
+            if (p.getHealth() <= 0) {
+                continue;
+            }
         
             //CHANGE
             //test keys for the health bar drain
@@ -1570,7 +1587,23 @@ int main() {
  
         //battle log goes last //do not move this it needs to go last
         drawBattleLog(window, font, battleLog);
- 
+
+        //except for the game over screen
+        //which covers everything
+        //new last thing
+        //dont move
+        //final last
+        if (p.getHealth() <= 0) {
+            window.draw(gameOverScreen);
+
+            sf::Text gameOverText(font, "GAME OVER", 120);
+            gameOverText.setFillColor(sf::Color::White);
+            gameOverText.setOutlineColor(sf::Color::Black);
+            gameOverText.setOutlineThickness(5.f);
+            centerText(gameOverText, {kWindowW / 2.f, kWindowH / 2.f});
+            window.draw(gameOverText);
+        }
+
         window.display();
     }
     return 0;
