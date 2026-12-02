@@ -448,13 +448,22 @@ static void drawSlot(sf::RenderWindow& window, const sf::Font& font, const Slot&
     //card title in the slot, shrunk so long names stay inside the box
     //CHANGE to a square card sprite when art is available
     if (filled) {
-        sf::Text label(font, slot.c->getName()+" "+std::to_string(slot.c->iD()), 16);
+        sf::Text label(font, slot.c->getName(), 16);
         label.setFillColor(sf::Color::White);
         label.setOutlineColor(sf::Color::Black);
         label.setOutlineThickness(2.f);
         centerText(label, slot.pos + kSlotSize / 2.f);
         shrinkToFit(label, kSlotSize.x - 10.f);
         window.draw(label);
+
+        //Split up name of card with attack value. Same process as above otherwise. Used \n to offset this down.
+        sf::Text labelTwo(font, "\n\n\n\n" + std::to_string(slot.c->getAttack()), 14);
+        labelTwo.setFillColor(sf::Color::White);
+        labelTwo.setOutlineColor(sf::Color::Black);
+        labelTwo.setOutlineThickness(2.f);
+        centerText(labelTwo, slot.pos + kSlotSize / 2.f);
+        shrinkToFit(labelTwo, kSlotSize.x - 10.f);
+        window.draw(labelTwo);
     }
 }
 #pragma endregion
@@ -672,6 +681,10 @@ int main() {
     
     bool showTargetWarning = false;
 
+    //Arrays for holding info for making sure enemy slots can't be targeted multiple times at once.
+    bool enemySlotSelected[3] = {false, false, false}; //Records whether an enemy slot is currently targeted.
+    int playerSlotTarget[3] = {-1, -1, -1}; //Records which enemy slot a player slot was targeting. Needed for when right clicking player slots.
+
     //determines the color of the arrows drawn from your action slot to theirs
     //1st arrow = yellow, 2nd = red, 3rd = orange
     std::vector<int> arrowOrder;
@@ -716,6 +729,7 @@ int main() {
         bool enemyUsed[3] = {false, false, false}; //enemies three action slots
         const std::string pName = "Player";
         const std::string eName = e[stage].getname();
+        battleLog.push_back("Turn " + std::to_string(turnNumber) + ":"); //Separates battle log by turn.
 
     // trigger player slots form left to right 
     for (int i = 0; i < 3; ++i) {
@@ -747,7 +761,12 @@ int main() {
         } else if (playerCard->getProperty() == CardProperty::draw) { // draw X cards
 
             for (int j = 0; j < playerCard->getPropertyVal(); ++j) { //do x times
-                p.deck().drawCard();
+                
+                // Doesn't draw if hand limit is reached.
+                if (p.deck().getHand().size() < 7) {
+
+                    p.deck().drawCard();
+                }
             }
 
         } else if (playerCard->getProperty() == CardProperty::doMadness) { // deal madness + X damage
@@ -850,6 +869,12 @@ int main() {
     e[stage].activateTurnStart();   // poison etc. + resets enemy block
     p.activateTurnStart();   // energy back to 3, status effects, draws a card
 
+    
+    //Resetting arrays that hold info for preventing enemy slot from being targeted multiple times at once.
+    for (int i = 0; i < 3; i++) {
+        enemySlotSelected[i] = false;
+        playerSlotTarget[i] = -1;
+    }
     // check if killed enemy 
         if  (e[stage].getHealth() == 0 && !(stage == e.size())) {
             stage++;// shift new enemy in
@@ -1160,13 +1185,22 @@ int main() {
                         } else if (es != -1) {
                             //clicking an enemy slot selects it if ur holding a filled action box
                             if (selectedSlot != -1 && playerSlots[selectedSlot].c != nullptr) {
-                                playerSlots[selectedSlot].target = es;
-                                playerSlots[selectedSlot].arrowT = 0.f;  //arrow draws itself out again (also when re-aiming)
-                                //rmbr when this arrow was first drawn (re-aiming keeps its color)
-                                if (std::find(arrowOrder.begin(), arrowOrder.end(), selectedSlot) == arrowOrder.end()) {
-                                    arrowOrder.push_back(selectedSlot);
+                                if (!(enemySlotSelected[es])) {
+                                    playerSlots[selectedSlot].target = es;
+                                    playerSlots[selectedSlot].arrowT = 0.f;  //arrow draws itself out again (also when re-aiming)
+                                    //rmbr when this arrow was first drawn (re-aiming keeps its color)
+                                    if (std::find(arrowOrder.begin(), arrowOrder.end(), selectedSlot) == arrowOrder.end()) {
+                                        arrowOrder.push_back(selectedSlot);
+                                    }
+
+                                    //Resets currently selected player slot's targeted enemy slot. 
+                                    enemySlotSelected[playerSlotTarget[selectedSlot]] = false;
+                                    //Changes status of selected enemy slot to now being targeted.
+                                    enemySlotSelected[es] = true;
+                                    //Changes info of currently selected player slot to targeting selected enemy slot.
+                                    playerSlotTarget[selectedSlot] = es;
+                                    selectedSlot = -1;
                                 }
-                                selectedSlot = -1;
                             }
                         } else {
                             selectedSlot = -1;  //clicked empty space
@@ -1190,6 +1224,12 @@ int main() {
                         playerSlots[ps].target = -1;
                         playerSlots[ps].arrowT = 0.f;
                         arrowOrder.erase(std::remove(arrowOrder.begin(), arrowOrder.end(), ps), arrowOrder.end());
+                        
+                        //Resets status of enemy slot that right clicked player slot was targeting.
+                        enemySlotSelected[playerSlotTarget[ps]] = false;
+                        //Resets status of which enemy slot right clicked player slot was targeting.
+                        playerSlotTarget[ps] = -1;
+
                         if (selectedSlot == ps) selectedSlot = -1;
                         selectedCard = -1;  //removes card selection
                     }
@@ -1375,10 +1415,11 @@ int main() {
                     window.draw(attackType);
                 }
 
-                sf::Text eCost(font, "Cost: " + std::to_string(hand[i]->getCost()), 14);
-                eCost.setFillColor(sf::Color(60,60,60));
-                centerText(eCost, {centerX,top + 110.f});
-                window.draw(eCost);
+                // Energy Cost
+                sf::Text energyCost(font, "Energy: " + std::to_string(hand[i]->getCost()), 14);
+                energyCost.setFillColor(sf::Color(60, 60, 60));
+                centerText(energyCost, {centerX, top + 110.f});
+                window.draw(energyCost);
 
                 // special effect
                 if (hand[i]->getProperty() == CardProperty::none) { // drawing on multiple lines to show card does nothing special
@@ -1503,7 +1544,7 @@ int main() {
         //energy circle
         window.draw(energyCircle);
         sf::Text energyText(font, std::to_string(p.getEnergy()) + "/" + std::to_string(maxEnergy),
-                            static_cast<unsigned int>(energyRadius * 48.f / 70.f));
+                            static_cast<unsigned int>(energyRadius * 38.f / 70.f));
         energyText.setFillColor(sf::Color::Black);
         centerText(energyText, energyPos + sf::Vector2f(energyRadius, energyRadius));
         window.draw(energyText);
@@ -1511,7 +1552,7 @@ int main() {
         //begin turn button
         turnButton.setFillColor(overButton ? sf::Color(255, 255, 255) : sf::Color(235, 235, 235));
         window.draw(turnButton);
-        sf::Text turnText(font, "Begin Turn " + std::to_string(turnNumber), 28);
+        sf::Text turnText(font, " Begin Turn \n      " + std::to_string(turnNumber), 28);
         turnText.setFillColor(sf::Color::Black);
         centerText(turnText, turnButtonPos + turnButtonSize / 2.f);
         window.draw(turnText);

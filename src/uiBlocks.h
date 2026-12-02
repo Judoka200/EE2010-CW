@@ -14,7 +14,7 @@ public:
     ~uiBlocks();
     
     std::string name;
-    colours colour;
+    //colours colour;
 
 };
 
@@ -35,3 +35,4 @@ std::cout<< "===========";
 void dispBlock(){
 
 }
+//Delete this file probably

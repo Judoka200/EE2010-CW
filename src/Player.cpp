@@ -3,8 +3,8 @@
 
 // constructor - sets player health and starting energy
 Player::Player(int health) : info(health) {
-    energy = 8;
-    maxEnergy = 8;
+    energy = 7;
+    maxEnergy = 7;
 }
 
 
@@ -32,11 +32,17 @@ int Player::getMaxEnergy(){
 void Player::activateTurnStart() {
     energy = maxEnergy;
     info::activateTurnStart();
-    Pdeck.drawCard();
-    Pdeck.drawCard();
-    Pdeck.drawCard();
+    
+    for (int i = 0; i < 3; i++) {
+        // Doesn't draw if hand limit is reached.
+        if (Pdeck.getHand().size() < 7) {
+
+            Pdeck.drawCard();
+        }
+    }
 }
 
+//Remove this probably
 [[depreaceated]]
 bool Player::playCard(card* c, info& target){   
     //check if card is in hand first
