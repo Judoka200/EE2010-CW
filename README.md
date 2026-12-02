@@ -4,21 +4,19 @@
 
 
 
-![image](Documentation/classDiagram.png)
-
-to run please download the file and open it as a project. after this then create a new cmake application run/debug configuration and the fields should be autofilled.
+![image](Documentation/classDiagram-final.png)
 
 
-23/11/26: TASK LIST
+30/11/26: TASK LIST
 
-**vivek:** 
-testing
+**vivek + diya:** 
+- testing
 
-**mason & laurie:**
-sms and related
+**mason + reuben:**
+- report and presentation
 
-**Diya:**
-report and presentation
+**laurie**
+- srs document
 
-**Reuben**
-get code to read and output new enemies
+**isaac**
+- try and get cards to visually play one at a time
