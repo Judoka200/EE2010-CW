@@ -20,9 +20,315 @@
 #include <string>
 #include <vector>
 
+//Boost Libraries
+#define BOOST_TEST_MODULE MyTest
+#include <boost/test/included/unit_test.hpp>
+
+//Unit Tests:
 
 
-/* ----- UI DRAWING FUNCTIONS ----- */
+//card.cpp tests
+BOOST_AUTO_TEST_CASE( test_card_header ) 
+{
+    //Checking if object is created properly
+    card testCard1(1, "TestCard1", 5, 4, 3 , strike, 0, 0, 0, 0, static_cast<CardProperty>(0), 0, 0);
+    //Checking parameters and getter functions
+    BOOST_CHECK( testCard1.iD() == 1 );
+    BOOST_CHECK( testCard1.getName() == "TestCard1");
+    BOOST_CHECK( testCard1.getCost() == 5);
+    BOOST_CHECK( testCard1.getAttack() == 4);
+    BOOST_CHECK( testCard1.getRange() == 3);
+    BOOST_CHECK( testCard1.getAttackType() == ATKTYPE::strike);
+    BOOST_CHECK( testCard1.getEff(1) == 0);
+    BOOST_CHECK( testCard1.getEff(2) == 0);
+    BOOST_CHECK( testCard1.getEff(3) == 0);
+    BOOST_CHECK( testCard1.getEff(4) == 0);
+    BOOST_CHECK( testCard1.getProperty() == CardProperty::none);
+    BOOST_CHECK( testCard1.getPropertyVal() == 0);
+    BOOST_CHECK( testCard1.getExclusive() == 0);
+}
+
+
+
+//Player.cpp tests. Also testing relevant inherited info.cpp functions/attributes
+
+BOOST_AUTO_TEST_CASE( test_player_header) 
+{
+    //Creating object
+    Player ptest(15);
+    //info.cpp test functions:
+
+    //Checking parameters are set properly
+    BOOST_CHECK( ptest.getMaxHealth() == 15 );
+
+    //Checking setter and getter functions
+    BOOST_CHECK( ptest.getHealth() == 15 );
+    ptest.setHealth(12);
+    BOOST_CHECK( ptest.getHealth() == 12 );
+    //Checking damage calculation functions
+    ptest.damage(6);
+    BOOST_CHECK( ptest.getHealth() == 6 );
+    ptest.heal(5);
+    BOOST_CHECK( ptest.getHealth() == 11 );
+    
+    //Checking functions related to block meter
+    BOOST_CHECK( ptest.getBlock() == 0);
+    ptest.addBlock(3);
+    BOOST_CHECK( ptest.getBlock() == 3);
+    ptest.damage(4);
+    BOOST_CHECK( ptest.getBlock() == 0);
+    BOOST_CHECK( ptest.getHealth() == 10);
+
+    //Checking getter functions for status effects.
+    BOOST_CHECK( ptest.getPoison() == 0);
+    BOOST_CHECK( ptest.getMadness() == 0);
+    BOOST_CHECK( ptest.getBurning() == 0);
+    BOOST_CHECK( ptest.getBleed() == 0);
+    //Testing setter functions for status effects.
+    ptest.addPoison(1);
+    ptest.addMadness(2);
+    ptest.addBurning(3);
+    ptest.addBleed(4);
+    BOOST_CHECK( ptest.getPoison() == 1);
+    BOOST_CHECK( ptest.getMadness() == 2);
+    BOOST_CHECK( ptest.getBurning() == 3);
+    BOOST_CHECK( ptest.getBleed() == 4);
+
+    ptest.setHealth(40); //Can set above maximum and below 0 for testing purposes. Function not used in game.
+    
+    //Testing that status damage is applied correctly
+    ptest.activateStatus(1);
+    BOOST_CHECK( ptest.getHealth() == 39);
+    BOOST_CHECK( ptest.getPoison() == 0);
+
+    ptest.activateStatus(2);
+    BOOST_CHECK( ptest.getHealth() == 35);
+    BOOST_CHECK( ptest.getMadness() == 0);
+
+    ptest.activateStatus(3);
+    BOOST_CHECK( ptest.getHealth() == 31);
+    BOOST_CHECK( ptest.getBleed() == 3);
+
+    ptest.activateStatus(4);
+    BOOST_CHECK( ptest.getHealth() == 28);
+    BOOST_CHECK( ptest.getBurning() == 2);
+
+    
+
+    //Testing player.cpp non-inherited functions
+    //Testing functions related to energy.
+    BOOST_CHECK( ptest.getEnergy() == 7);
+    ptest.removEnergy(3);
+    BOOST_CHECK( ptest.getEnergy() == 4);
+    BOOST_CHECK( ptest.getMaxEnergy() == 7);
+    ptest.setEnergy(6);
+    BOOST_CHECK( ptest.getEnergy() == 6);
+    
+    //Testing polymorphic function activateTurnStart().
+    ptest.addPoison(2);
+    ptest.activateTurnStart();
+    BOOST_CHECK( ptest.getHealth() == 26);
+    BOOST_CHECK( ptest.getPoison() == 1);
+    BOOST_CHECK( ptest.getEnergy() == 7);
+    
+    
+}
+
+
+//enemy.cpp tests. Also testing inherited info.cpp function.
+
+BOOST_AUTO_TEST_CASE( test_enemy_header) 
+{
+    //Creating enemy object.
+    enemy etest("Etest", 20);
+    //Checking that object was created properly.
+    //Also checking getter functions.
+    //From enemy.cpp
+    BOOST_CHECK( etest.getname() == "Etest");
+
+    //From info.cpp.
+    //Retesting info setter and getter functions.
+    //Same tests as with player object.
+    BOOST_CHECK( etest.getMaxHealth() == 20 );
+    BOOST_CHECK( etest.getHealth() == 20 );
+    etest.setHealth(12);
+    BOOST_CHECK( etest.getHealth() == 12 );
+    etest.damage(6);
+    BOOST_CHECK( etest.getHealth() == 6 );
+    etest.heal(5);
+    BOOST_CHECK( etest.getHealth() == 11 );
+
+    BOOST_CHECK( etest.getBlock() == 0);
+    etest.addBlock(3);
+    BOOST_CHECK( etest.getBlock() == 3);
+    etest.damage(4);
+    BOOST_CHECK( etest.getBlock() == 0);
+    BOOST_CHECK( etest.getHealth() == 10);
+
+    BOOST_CHECK( etest.getPoison() == 0);
+    BOOST_CHECK( etest.getMadness() == 0);
+    BOOST_CHECK( etest.getBurning() == 0);
+    BOOST_CHECK( etest.getBleed() == 0);
+    etest.addPoison(1);
+    etest.addMadness(2);
+    etest.addBurning(3);
+    etest.addBleed(4);
+    BOOST_CHECK( etest.getPoison() == 1);
+    BOOST_CHECK( etest.getMadness() == 2);
+    BOOST_CHECK( etest.getBurning() == 3);
+    BOOST_CHECK( etest.getBleed() == 4);
+
+    etest.setHealth(40); //Can set above maximum for testing purposes. Function not used in game.
+    
+    etest.activateStatus(1);
+    BOOST_CHECK( etest.getHealth() == 39);
+    BOOST_CHECK( etest.getPoison() == 0);
+
+    etest.activateStatus(2);
+    BOOST_CHECK( etest.getHealth() == 35);
+    BOOST_CHECK( etest.getMadness() == 0);
+
+    etest.activateStatus(3);
+    BOOST_CHECK( etest.getHealth() == 31);
+    BOOST_CHECK( etest.getBleed() == 3);
+
+    etest.activateStatus(4);
+    BOOST_CHECK( etest.getHealth() == 28);
+    BOOST_CHECK( etest.getBurning() == 2);
+
+    etest.addPoison(2);
+    etest.activateTurnStart();
+    BOOST_CHECK( etest.getHealth() == 26);
+    BOOST_CHECK( etest.getPoison() == 1);
+
+    //deck() function tested in later test case as enemy deck has not been created yet.
+    //enemyact() also tested later for same reason.
+}
+
+
+
+//Testing combat.cpp
+BOOST_AUTO_TEST_CASE( test_combat_header ) 
+{
+    //Creating 4 distinct card objects to test different interactions
+    card testCard1(1, "TestCard1", 5, 4, 0 , strike, 0, 0, 0, 0, static_cast<CardProperty>(0), 0, 0);
+    card testCard2(2, "TestCard2", 6, 5, 0 , strike, 0, 0, 0, 0, static_cast<CardProperty>(0), 0, 0);
+    card testCard3(3, "TestCard3", 3, 5, 0 , def, 0, 0, 0, 0, static_cast<CardProperty>(0), 0, 0);
+    card testCard4(4, "TestCard4", 4, 3, 0 , def, 0, 0, 0, 0, static_cast<CardProperty>(0), 0, 0);
+
+    //Creating player and enemy object as they are needed to test this header properly.
+    Player p1(20);
+    enemy e1("e1", 20);
+    const std::string pName = "Player";
+
+    //Testing the 3 possible parseAttack() outcomes.
+    BOOST_CHECK( parseAttack(&testCard1, &testCard2) == 1);
+    BOOST_CHECK( parseAttack(&testCard3, &testCard4) == 2); 
+    BOOST_CHECK( parseAttack(&testCard2, &testCard4) == 3);
+
+    //Testing resolveUnopposed() for attack and defence cards
+    BOOST_CHECK ( resolveUnopposed(&testCard1, p1, e1, pName, e1.getname()) == "Player (TestCard1) unopposed: e1 takes 4");
+    BOOST_CHECK ( resolveUnopposed(&testCard3, p1, e1, pName, e1.getname()) == "Player (TestCard3): gains 5 block");
+    //Testing resolveClash() gives correct output
+    BOOST_CHECK ( resolveClash(&testCard1, &testCard2, p1, e1, pName, e1.getname()) == "Player (TestCard1 4) vs e1 (TestCard2 5): Player takes 1");
+}
+
+
+//Testing playerDeck.cpp. Also testing cardGeneration.cpp which is fully used by playerdeck.cpp. 
+
+BOOST_AUTO_TEST_CASE( test_playerdeck_header )
+{
+    //Creating player object as it is needed to access playerDeck functions.
+    Player p1(16);
+    //Testing that the function reads the text file correctly and generates the premade card list
+    p1.deck().load("assets/card_lists/cards.txt");
+
+    //Very cumbersome to show this function off using boost so using cout instead. Uncomment to verify on terminal.
+    //p1.deck().show(); //Shows all cards in deck and hand.
+
+    
+    //Showing off how cards can move from deck vector to hand vector.
+    for (int i = 0; i < 5; ++i) p1.deck().drawCard();
+    
+    BOOST_CHECK (p1.deck().getHand().size() == 5);
+    /*
+    std::cout << "Hand:" << std::endl;
+    for (card* i : p1.deck().getHand()) {
+        std::cout << i->getName() << std::endl;
+    }
+    */
+    //Creating card object to test adding and removing cards to the deck
+    card testCard1(30, "TestCard1", 5, 4, 0 , strike, 0, 0, 0, 0, static_cast<CardProperty>(0), 0, 0);
+    p1.deck().addCard(&testCard1);
+    BOOST_CHECK (p1.deck().getDeck()[p1.deck().getDeck().size() - p1.deck().getHand().size() - 1]->getName() == "TestCard1");
+    //std::cout << p1.deck().getDeck()[p1.deck().getDeck().size() - p1.deck().getHand().size() - 1]->getName() << std::endl;
+    //p1.deck().show();
+
+    p1.deck().addCardToHand(&testCard1);
+    BOOST_CHECK (p1.deck().getHand().back()->getName() == "TestCard1");
+    //p1.deck().show();
+
+    p1.deck().returnCardToDeck(&testCard1);
+    BOOST_CHECK (p1.deck().getHand().size() == 5);
+    BOOST_CHECK (p1.deck().getDeck()[p1.deck().getDeck().size() - p1.deck().getHand().size() - 1]->getName() == "TestCard1");
+
+    p1.deck().clearHand();
+    BOOST_CHECK (p1.deck().getHand().size() == 0);
+    //p1.deck().show();
+
+    p1.deck().removeCard(&testCard1);
+    bool check = false;
+    //Checking through deck to make sure card is removed.
+    for (card* k: p1.deck().getDeck()){
+        if (k->getName() == "TestCard1") {
+            check = true;
+        }
+    }
+    BOOST_CHECK (check == false);
+}
+
+BOOST_AUTO_TEST_CASE( test_enemy_generation_header ) 
+{
+    //Testing Loading enemies from text file. Also Loads enemy cards.
+    std::vector<enemy> e2 = loadEnemy("assets/card_lists/enemies.txt");
+
+    //Testing that parameters of enemies grabbed from text file were set properly
+    BOOST_CHECK (e2[0].getname() == "grunt");
+    BOOST_CHECK (e2[0].getHealth() == 5);
+    BOOST_CHECK (e2[1].getname() == "not a grunt");
+    BOOST_CHECK (e2[1].getHealth() == 50);
+    BOOST_CHECK (e2[2].getname() == "punchingBag");
+    BOOST_CHECK (e2[2].getHealth() == 2000);
+    
+    /*
+    e2[0].deck().show();
+    e2[1].deck().show();
+    e2[2].deck().show();
+    */
+
+    // Checking that enemy deck is made properly for each enemy
+    for (int o = 0; o < 3; o++) {
+
+            BOOST_CHECK (e2[o].deck().getDeck()[0]->getName() == "Weak Strike");
+            BOOST_CHECK (e2[o].deck().getDeck()[1]->getName() == "Normal Strike");
+            BOOST_CHECK (e2[o].deck().getDeck()[2]->getName() == "Strong Strike");
+            BOOST_CHECK (e2[o].deck().getDeck()[3]->getName() == "Weak Defend");
+            BOOST_CHECK (e2[o].deck().getDeck()[4]->getName() == "Normal Defend");
+            BOOST_CHECK (e2[o].deck().getDeck()[5]->getName() == "Strong Defend");
+
+    }
+
+    //Testing enemyact().
+    e2[0].enemyact();
+    //e2[0].deck().show();
+
+    BOOST_CHECK (e2[0].deck().getHand().size() == 1);
+
+}
+
+/*
+
+// ----- UI DRAWING FUNCTIONS ----- 
  
 //big ups https://gist.github.com/Wesxdz/e8667fb20ce5864f758d39685d6547ce
 
@@ -551,10 +857,10 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
 
 
 
-
 //main where the actual code can be done
 int main() {
  
+
     //seed rand() once here (drawCard() in playerDeck.cpp should NOT call srand itself)
     std::srand(static_cast<unsigned int>(std::time(nullptr)));
  
@@ -587,7 +893,19 @@ int main() {
     sf::Sprite cave(caveTexture);
     cave.setScale({kGameW / static_cast<float>(caveTexture.getSize().x),
                    kWindowH / static_cast<float>(caveTexture.getSize().y)});
- 
+
+    //MEW2 game over screen background
+    //stretched over whole window inc battle log
+    sf::Texture gameOverTexture;
+    if (!gameOverTexture.loadFromFile("assets/gameover.png")) {
+        std::cerr << "Could not load assets/gameover.png. Make sure it is copied next to the executable.\n";
+        return 1;
+    }
+    gameOverTexture.setSmooth(true);
+    sf::Sprite gameOverScreen(gameOverTexture);
+    gameOverScreen.setScale({kWindowW / static_cast<float>(gameOverTexture.getSize().x),
+                             kWindowH / static_cast<float>(gameOverTexture.getSize().y)});
+
     //card backgrounds (card-bg1.png, card-bg2.png, card-bg3.png)
     //each card gets one of these picked at random
     //keep this vector alive for the whole program, don't resize it after loading
@@ -1084,6 +1402,11 @@ int main() {
             if (event->is<sf::Event::Closed>()) {
                 window.close();
             }
+
+            //MEW2 player is deadTHEN ignore all other clicks and key presses
+            if (p.getHealth() <= 0) {
+                continue;
+            }
         
             //CHANGE
             //test keys for the health bar drain
@@ -1570,8 +1893,26 @@ int main() {
  
         //battle log goes last //do not move this it needs to go last
         drawBattleLog(window, font, battleLog);
- 
+
+        //except for the game over screen
+        //which covers everything
+        //new last thing
+        //dont move
+        //final last
+        if (p.getHealth() <= 0) {
+            window.draw(gameOverScreen);
+
+            sf::Text gameOverText(font, "GAME OVER", 120);
+            gameOverText.setFillColor(sf::Color::White);
+            gameOverText.setOutlineColor(sf::Color::Black);
+            gameOverText.setOutlineThickness(5.f);
+            centerText(gameOverText, {kWindowW / 2.f, kWindowH / 2.f});
+            window.draw(gameOverText);
+        }
+
         window.display();
     }
+    
     return 0;
 }
+*/

@@ -126,6 +126,4 @@ int info::getBleed() const {return bleeding;}
 int info::getBlock() const {return block;}
 
 
-void info::showInfo(){
-    std::cout << "health: "<< getHealth() << std::endl;
-}
+

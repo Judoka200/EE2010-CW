@@ -27,10 +27,6 @@ std::string enemy::getname() {
     return name;
 }
 
-// adds a card to the enemy's deck
-void enemy::addcard(card* newCard) {
-    Edeck.getDeck().push_back(newCard);
-}
 
 playerDeck& enemy::deck(){
     return Edeck;

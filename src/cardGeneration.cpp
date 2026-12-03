@@ -43,7 +43,7 @@ static card makeCard(std::map<std::string, std::string>& data)
     std::string ex = data["Exclusive"];
     std::transform(ex.begin(), ex.end(), ex.begin(), ::tolower);
     
-    std::cout<<data["Name"]<<std::endl;
+    //std::cout<<data["Name"]<<std::endl;
     return card(
         toInt(data, "ID"),
         data["Name"],

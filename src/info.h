@@ -28,7 +28,6 @@ class info {
     int getBleed() const; //returns bleed total
     int getBlock() const; //returns block total
 
-    void showInfo();
     private:
     int health, maxHealth, poison, madness, burning, bleeding, block; //all default to 0 except maxhealth and health.
 };

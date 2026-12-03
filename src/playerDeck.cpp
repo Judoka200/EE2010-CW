@@ -52,7 +52,7 @@ void playerDeck::clearHand(){
 
 void playerDeck::drawCard(){
     if (drawpile.empty()){      // check to see if drawpile empty first to stop accessing a card that doesnt exist
-        std::cout<<"drawpile empty\n";
+        //std::cout<<"drawpile empty\n";
         return;
     }
 
