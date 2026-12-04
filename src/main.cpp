@@ -70,6 +70,10 @@ BOOST_AUTO_TEST_CASE( test_player_header)
     BOOST_CHECK( ptest.getHealth() == 6 );
     ptest.heal(5);
     BOOST_CHECK( ptest.getHealth() == 11 );
+    ptest.damage(12);
+    BOOST_CHECK( ptest.getHealth() == 0 );
+
+    ptest.setHealth(11);
     
     //Checking functions related to block meter
     BOOST_CHECK( ptest.getBlock() == 0);
@@ -157,7 +161,10 @@ BOOST_AUTO_TEST_CASE( test_enemy_header)
     BOOST_CHECK( etest.getHealth() == 6 );
     etest.heal(5);
     BOOST_CHECK( etest.getHealth() == 11 );
+    etest.damage(12);
+    BOOST_CHECK( etest.getHealth() == 0 );
 
+    etest.setHealth(11);
     BOOST_CHECK( etest.getBlock() == 0);
     etest.addBlock(3);
     BOOST_CHECK( etest.getBlock() == 3);
@@ -246,7 +253,6 @@ BOOST_AUTO_TEST_CASE( test_playerdeck_header )
     //Very cumbersome to show this function off using boost so using cout instead. Uncomment to verify on terminal.
     //p1.deck().show(); //Shows all cards in deck and hand.
 
-    
     //Showing off how cards can move from deck vector to hand vector.
     for (int i = 0; i < 5; ++i) p1.deck().drawCard();
     
