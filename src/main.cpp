@@ -6,7 +6,6 @@
 #include "combat.h"
 #include "enemyGeneration.h"
 
-//hi welcome to my cooool ui
 #include <SFML/Graphics.hpp>
 #include <algorithm>
 #include <cmath>
@@ -20,12 +19,9 @@
 #include <string>
 #include <vector>
 
-
-
 /* ----- UI DRAWING FUNCTIONS ----- */
- 
-//big ups https://gist.github.com/Wesxdz/e8667fb20ce5864f758d39685d6547ce
 
+//big ups https://gist.github.com/Wesxdz/e8667fb20ce5864f758d39685d6547ce
 // class is defined locally so it can manage everything like a function of its own and be instanced (problems occur when trying to put it in seperate file).
 class RoundedRectangle : public sf::Shape {
 public:
@@ -34,51 +30,51 @@ public:
         m_anglePerPoint = 90.0f / static_cast<float>(cornerPointCount);
         update();
     }
- 
+
     void setSize(const sf::Vector2f& size) {
         m_size = size;
         update();
     }
- 
+
     sf::Vector2f getSize() const {
         return m_size;
     }
- 
+
     void setRadius(float radius) {
         m_radius = radius;
         update();
     }
- 
+
     float getRadius() const {
         return m_radius;
     }
- 
+
     void setCornerPointCount(unsigned int points) {
         m_cornerPointCount = points;
         m_anglePerPoint = 90.0f / static_cast<float>(points);
         update();
     }
- 
+
     virtual std::size_t getPointCount() const override {
         return m_cornerPointCount * 4;
     }
- 
+
     virtual sf::Vector2f getPoint(std::size_t index) const override {
         if (m_cornerPointCount == 0 || m_radius == 0.0f) {
             sf::RectangleShape rect(m_size);
             return rect.getPoint(index % 4);
         }
- 
+
         std::size_t corner = index / m_cornerPointCount;
         float angle = 0.0f;
         bool isLastPointOnCorner = (index % m_cornerPointCount == m_cornerPointCount - 1);
- 
+
         if (isLastPointOnCorner) {
             angle = 90.0f;
         } else {
             angle = static_cast<float>(index % m_cornerPointCount) * m_anglePerPoint;
         }
- 
+
         sf::Vector2f centerOffset;
         switch (corner) {
         case 0:
@@ -98,11 +94,11 @@ public:
             angle += 90.0f;
             break;
         }
- 
+
         float rad = angle * static_cast<float>(M_PI) / 180.0f;
         return centerOffset + sf::Vector2f(std::cos(rad) * m_radius, std::sin(rad) * m_radius);
     }
- 
+
 private:
     sf::Vector2f m_size;
     float m_radius;
@@ -111,18 +107,18 @@ private:
 };
 
 // managing slots for played cards:
-#pragma region SLOT 
+#pragma region SLOT
 //card slot for holding cards in action slots
 //c == nullptr -> the slot is empty
 //target == -1 -> no enemy slot targeted yet
 struct Slot {
     sf::Vector2f pos;
-    card* c = nullptr;  // card in slot 
+    card* c = nullptr;  // card in slot
     int target = -1;    // currentl selected target number
     bool arriving = false;  //true while a card is still flying in (slot draws as empty until it lands)
     float arrowT = 0.f;     //0 -> 1 as the target arrow draws itself out
 };
- 
+
 //determining card slot size (80x80 square u can adapt it)
 static const sf::Vector2f kSlotSize(80.f, 80.f); //every slot uses this : )
  #pragma endregion
@@ -142,13 +138,13 @@ static void centerText(sf::Text& t, sf::Vector2f center) {
     t.setOrigin({b.position.x + b.size.x / 2.f, b.position.y + b.size.y / 2.f});
     t.setPosition(center);
 }
- 
+
 //shrinks text so it fits inside width specified (maxW) (call AFTER centerText so it stays centerd)
 static void shrinkToFit(sf::Text& t, float maxW) {
     float w = t.getLocalBounds().size.x;
     if (w > maxW) t.setScale({maxW / w, maxW / w});
 }
- 
+
 //splits a string into lines that fit inside maxWidth (word wrap)
 //used by the battle log so long messages don't run off the side
 static std::vector<std::string> wrapText(const sf::Font& font, const std::string& s,
@@ -181,31 +177,31 @@ static void drawBattleLog(sf::RenderWindow& window, const sf::Font& font,
     const float pad = 14.f;
     const unsigned int textSize = 16;
     const float lineHeight = 22.f;
- 
+
     //long ugly black rectangle
     sf::RectangleShape panel({kLogWidth, kWindowH});
     panel.setPosition({kGameW, 0.f});
     panel.setFillColor(sf::Color::Black);
     window.draw(panel);
- 
+
     //line on left edge
     sf::RectangleShape edge({3.f, kWindowH});
     edge.setPosition({kGameW, 0.f});
     edge.setFillColor(sf::Color(90, 90, 90));
     window.draw(edge);
- 
+
     //title
     sf::Text title(font, "Battle Log", 26);
     title.setFillColor(sf::Color::White);
     centerText(title, {kGameW + kLogWidth / 2.f, 30.f});
     window.draw(title);
- 
+
     //line under title
     sf::RectangleShape divider({kLogWidth - pad * 2.f, 2.f});
     divider.setPosition({kGameW + pad, 56.f});
     divider.setFillColor(sf::Color(90, 90, 90));
     window.draw(divider);
- 
+
     //wraps every entry then only keeps the last lines that fit
     std::vector<std::string> lines;
     for (const std::string& e : entries) {
@@ -215,7 +211,7 @@ static void drawBattleLog(sf::RenderWindow& window, const sf::Font& font,
     const float top = 68.f;
     const int maxLines = static_cast<int>((kWindowH - top - pad) / lineHeight);
     int first = std::max(0, static_cast<int>(lines.size()) - maxLines);
- 
+
     for (int i = first; i < static_cast<int>(lines.size()); ++i) {
         sf::Text t(font, lines[i], textSize);
         t.setFillColor(sf::Color(220, 220, 220));  //CHANGE text colour here
@@ -230,7 +226,7 @@ static void drawBattleLog(sf::RenderWindow& window, const sf::Font& font,
 //flying cards grow or shrink between this and the action slot size
 static const sf::Vector2f kHandCardSize(130.f, 180.f);
 static const float kPi = 3.14159265f;
- 
+
 //struct for use when there is a card that's currently animating between your hand and an action slot
 //toSlot = true is card travelling to ur action slot from ur hand
 //toSlot = false is card travelling back 2 ur hand
@@ -257,7 +253,7 @@ static float easeOutCubic(float t) {
     float u = 1.f - t;
     return 1.f - u * u * u;
 }
- 
+
 //draws a specific card at any size
 //used only while a card is flying
 static void drawFlyingCard(sf::RenderWindow& window, const sf::Font& font, const sf::Texture& tex,
@@ -300,13 +296,13 @@ static int slotAt(const std::vector<Slot>& slots, sf::Vector2f p) {
     }
     return -1;
 }
- 
+
 #pragma region Draw info
 //draws the health bar
 static void drawHealthBar(sf::RenderWindow& window, const sf::Font& font,
                           sf::Vector2f topLeft, float width, int hp, float shownHp, int maxHp) {
     const float height = 22.f;
- 
+
     //backing for the health bar
     sf::RectangleShape back({width, height});
     back.setPosition(topLeft);
@@ -314,21 +310,21 @@ static void drawHealthBar(sf::RenderWindow& window, const sf::Font& font,
     back.setOutlineThickness(2.f);
     back.setOutlineColor(sf::Color::Black);
     window.draw(back);
- 
+
     //red ghost bar = the hp you just lost (gradual drain)
     //shownHp chases the real hp (see the animate section in the loop)
     sf::RectangleShape trail({width * (shownHp / static_cast<float>(maxHp)), height});
     trail.setPosition(topLeft);
     trail.setFillColor(sf::Color(230, 80, 80));
     window.draw(trail);
- 
+
     //ratio = % of the bar i fill with color
     float ratio = static_cast<float>(hp) / static_cast<float>(maxHp);
     sf::RectangleShape fill({width * ratio, height});
     fill.setPosition(topLeft);
     fill.setFillColor(sf::Color(90, 200, 90));
     window.draw(fill);
- 
+
     //label on the health bar showing health eg. '10/30hp'
     sf::Text label(font, std::to_string(hp) + "/" + std::to_string(maxHp) + "hp", 16);
     label.setFillColor(sf::Color::White);
@@ -337,7 +333,7 @@ static void drawHealthBar(sf::RenderWindow& window, const sf::Font& font,
     centerText(label, {topLeft.x + width / 2.f, topLeft.y + height / 2.f - 2.f});
     window.draw(label);
 }
- 
+
 //small square status icons (poison, strength, slash etc.) shown in a row under the hp bar
 //call it only by [name], not [name].png
 static const float kIconSize = 28.f;  //icons are sqinched to this square size
@@ -355,7 +351,7 @@ static void drawIcons(sf::RenderWindow& window, const std::map<std::string, sf::
     for (const std::string& name : icons) {
         auto it = textures.find(name);
         if (it == textures.end()) continue;
- 
+
         //draws a dark backing so light icons still read on the cave background
         sf::RectangleShape backing({kIconSize, kIconSize});
         backing.setPosition({x, top});
@@ -375,22 +371,32 @@ static void drawIcons(sf::RenderWindow& window, const std::map<std::string, sf::
         x += kIconSize + kIconGap;
     }
 }
- 
-//this draws the character rectangle
+
+//this draws the character sprite //removed the rectangle placeholders:)) finally
 static void drawCharacter(sf::RenderWindow& window, const sf::Font& font,
-                          sf::Vector2f topLeft, sf::Color colour,
+                          sf::Vector2f topLeft, const sf::Texture& tex,
                           const std::string& name, int hp, float shownHp, int maxHp,
                           int block,
                           const std::vector<std::string>& icons,
-                          const std::map<std::string, sf::Texture>& iconTextures) {
-    // draw rectangle for character
-    const sf::Vector2f size(140.f, 220.f);
-    sf::RectangleShape box(size);
-    box.setPosition(topLeft);
-    box.setFillColor(colour);
-    box.setOutlineThickness(3.f);
-    box.setOutlineColor(sf::Color::Black);
-    window.draw(box);
+                          const std::map<std::string, sf::Texture>& iconTextures,
+                          //extra parameter
+                          //the player sprite gets enlarged (dont change enemy size)
+                          //1 = normal size
+    float spriteScale = 1.f,
+    //pushes sprite down
+    //HUD dont move
+    float spriteOffsetY = 0.f) {
+    const sf::Vector2f size(140.f, 220.f);      // still used to position the HUD
+    const sf::Vector2f maxSprite(220.f, 220.f); // largest area the art can fill
+
+    sf::Sprite sprite(tex);
+    const sf::Vector2f texSize(tex.getSize());
+    //scale * sprite Scale
+    const float scale = std::min(maxSprite.x / texSize.x, maxSprite.y / texSize.y) * spriteScale;
+    sprite.setScale({scale, scale});                // same on both axes, so no stretching
+    sprite.setOrigin({texSize.x / 2.f, texSize.y}); // bottom-centre of the image
+    //added spriteOffsetY
+    sprite.setPosition({topLeft.x + size.x / 2.f, topLeft.y + size.y + spriteOffsetY});    window.draw(sprite);
 
     const float centerX = topLeft.x + size.x / 2.f;
     const float iconTop = topLeft.y - 8.f - kIconSize;  //icon row sits just above the character
@@ -404,7 +410,7 @@ static void drawCharacter(sf::RenderWindow& window, const sf::Font& font,
     centerText(nameText, {centerX, barTop - 18.f});
     window.draw(nameText);
 
-    //health bar a little wider than the character    
+    //health bar a little wider than the character
     drawHealthBar(window, font, {topLeft.x - 10.f, barTop},
                   size.x + 20.f, hp, shownHp, maxHp);
 
@@ -427,14 +433,14 @@ static void drawSlot(sf::RenderWindow& window, const sf::Font& font, const Slot&
                      sf::Color base, bool selected, bool highlighted) {
     sf::RectangleShape box(kSlotSize);
     box.setPosition(slot.pos);
- 
+
     //if the slot is filled, the color is solid and shows its full
     bool filled = slot.c != nullptr && !slot.arriving;  //arriving = card still flying in, so show it empty
     sf::Color fill = base;
     //if the slot is not filled, the color is transparent and shows its empty
     if (!filled) fill.a = 110;
     box.setFillColor(fill);
- 
+
     //hilights the selected slot yellow if you click it otherwise black
     if (selected || highlighted) {
         box.setOutlineThickness(5.f);
@@ -444,7 +450,7 @@ static void drawSlot(sf::RenderWindow& window, const sf::Font& font, const Slot&
         box.setOutlineColor(filled ? sf::Color::Black : base);
     }
     window.draw(box);
- 
+
     //card title in the slot, shrunk so long names stay inside the box
     //CHANGE to a square card sprite when art is available
     if (filled) {
@@ -480,7 +486,7 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
     const float thickness = 5.f;
     const float outline = 2.f;
     const int segments = 48;
- 
+
     //making sure the midway point is above everything so it doesn't arc into it
     sf::Vector2f ctrl((start.x + end.x) / 2.f, std::min(start.y, end.y) - 160.f);
     sf::Vector2f d = end - ctrl;
@@ -489,7 +495,7 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
 
     //line ends at arrowhead
     sf::Vector2f lineEnd = end - d * headLen;
- 
+
     //quadratic bezier curve for a smooth curve of the arrow over everything
     std::vector<sf::Vector2f> pts;
     for (int i = 0; i <= segments; ++i) {
@@ -497,7 +503,7 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
         float u = 1.f - t;
         pts.push_back(start * (u * u) + ctrl * (2.f * u * t) + lineEnd * (t * t)); //curve formula
     }
- 
+
     //lines are not allowed to be thick in sfml so u have to do this
     //uses strips to thicken it out like a ribbon
     auto drawStrip = [&](float width, sf::Color c) {
@@ -509,7 +515,7 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
             float l = std::sqrt(dir.x * dir.x + dir.y * dir.y);
             if (l > 0.0001f) dir /= l; else dir = d;  //guards the first few frames when the arrow is tiny
             sf::Vector2f normal(-dir.y, dir.x);
- 
+
             strip[2 * i].position = pts[i] + normal * (width / 2.f);
             strip[2 * i].color = c;
             strip[2 * i + 1].position = pts[i] - normal * (width / 2.f);
@@ -519,7 +525,7 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
     };
     drawStrip(thickness + outline * 2.f, sf::Color(20, 20, 20));  // dark outline underneath
     drawStrip(thickness, color);
- 
+
     //triangular arrowhead
     //while growing, the head sits on the end of the drawn line and points along the curve there
     //it also scales up over the first bit so it doesnt just pop in
@@ -546,7 +552,7 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
     head.setOutlineColor(sf::Color(20, 20, 20));
     window.draw(head);
 }
- 
+
 
 
 
@@ -554,19 +560,19 @@ static void drawArcArrow(sf::RenderWindow& window, sf::Vector2f start, sf::Vecto
 
 //main where the actual code can be done
 int main() {
- 
+
     //seed rand() once here (drawCard() in playerDeck.cpp should NOT call srand itself)
     std::srand(static_cast<unsigned int>(std::time(nullptr)));
- 
+
     //initialise player, enemies and which enemy we are on
     Player p(16);
     int stage = 0; // used to show which enemy we are on.
     std::vector<enemy> e = loadEnemy("assets/card_lists/enemies.txt");  //vector of enemies to swap between
     p.deck().load("assets/card_lists/cards.txt");
     for (int i = 0; i < 5; ++i) p.deck().drawCard();
- 
+
     p.deck().show();
- 
+
     // create game window to draw and do everything on
     sf::RenderWindow window(sf::VideoMode({1280, 720}), "Card Game UI");
     window.setFramerateLimit(60);
@@ -576,7 +582,7 @@ int main() {
         std::cerr << "Could not load font. Check the path in main.cpp\n";
         return 1;
     }
- 
+
     //load background texture (cave bg scaled to the game area, not under the log)
     sf::Texture caveTexture;
     if (!caveTexture.loadFromFile("assets/cave.png")) {
@@ -599,6 +605,26 @@ int main() {
     sf::Sprite gameOverScreen(gameOverTexture);
     gameOverScreen.setScale({kWindowW / static_cast<float>(gameOverTexture.getSize().x),
                              kWindowH / static_cast<float>(gameOverTexture.getSize().y)});
+
+    //character sprites
+    sf::Texture idleTex, weakTex, attackTex, faintTex, enemyTex;
+    if (!idleTex.loadFromFile("assets/humanoid/idlechar.png") ||
+        !weakTex.loadFromFile("assets/humanoid/weakchar.png") ||
+        !attackTex.loadFromFile("assets/humanoid/attackchar.png") ||
+        !faintTex.loadFromFile("assets/humanoid/faintchar.png") ||
+        !enemyTex.loadFromFile("assets/humanoid/enemy2.png")) {
+        std::cerr << "Could not load a sprite in assets/humanoid\n";
+        return 1;
+    }
+    for (sf::Texture* t : {&idleTex, &weakTex, &attackTex, &faintTex, &enemyTex}) {
+        t->setSmooth(true);
+    }
+
+
+    //death state //delay b4 game over screen
+    bool isDead = false;
+    sf::Clock deathClock;
+    const float gameOverDelay = 2.5f;
 
     //card backgrounds (card-bg1.png, card-bg2.png, card-bg3.png)
     //each card gets one of these picked at random
@@ -637,7 +663,7 @@ int main() {
 
     std::vector<std::string> iconNames;  //only used by the test keys for testing effect icons
     for (const auto& entry : iconTextures) iconNames.push_back(entry.first);
- 
+
     // picks a random card background
     std::mt19937 rng(std::random_device{}());
     std::uniform_int_distribution<int> pickBg(0, 2);
@@ -657,7 +683,7 @@ int main() {
     int playerMaxHp = p.getMaxHealth();
     float playerShownHp = static_cast<float>(p.getHealth());  //ghost bars start full
     float enemyShownHp = static_cast<float>(e[stage].getHealth());
- 
+
     std::vector<std::string> playerIcons;
     std::vector<std::string> enemyIcons;
     std::size_t nextTestIcon = 0;
@@ -666,13 +692,13 @@ int main() {
     //each string is one entry in the log, newest at the bottom
     //eg. battleLog.push_back("Player used Card 3 on Enemy for 10 damage");
     std::vector<std::string> battleLog;
- 
+
     //character positions (squeezed in so everything fits left of the log)
     const sf::Vector2f playerPos(130.f, 280.f);
     const sf::Vector2f enemyPos(730.f, 280.f);
     const sf::Color blue(70, 120, 220);
     const sf::Color red(220, 70, 70);
- 
+
     //calls 3 action slots above each char
     const float slotY = 100.f;
     const float slotGap = 20.f;
@@ -684,13 +710,13 @@ int main() {
         }
         return slots;
     };
- 
+
     //generate player and enemy slots
     std::vector<Slot> playerSlots = makeSlots(playerPos.x + 70.f); //70.f is horizontal offset
     std::vector<Slot> enemySlots = makeSlots(enemyPos.x + 70.f);
     int selectedCard = -1;  //card thats selected (-1=none)
     int selectedSlot = -1;  //slot thats selected (-1=none)
-    
+
     bool showTargetWarning = false;
 
     //Arrays for holding info for making sure enemy slots can't be targeted multiple times at once.
@@ -711,25 +737,25 @@ int main() {
     #pragma region  En turn
     auto enemyTurn = [&](enemy& en) {
         for (int i = 0; i < 3; i++) {
-            if (enemySlots[i].c != nullptr) { // checks for empty 
+            if (enemySlots[i].c != nullptr) { // checks for empty
                 continue;
             }
- 
+
             card* enemyCard = en.enemyact();    // random card from enemy hand
- 
-            if (enemyCard == nullptr) { // checks for empty 
+
+            if (enemyCard == nullptr) { // checks for empty
                 break;
             }
             enemySlots[i].c = enemyCard;
             en.deck().returnCardToDeck(enemyCard);
-            
+
         }
     };
     #pragma endregion
 
         enemyTurn(e[stage]);
- 
-    std::vector<card*> hand;    //shortcut variale  
+
+    std::vector<card*> hand;    //shortcut variale
     // refresh the hand vector based on player's hand
     auto syncHand = [&]() {
         hand = p.deck().getHand();
@@ -737,13 +763,13 @@ int main() {
     syncHand();
 
     // turn logic section
-    auto resolveTurn = [&](){   
+    auto resolveTurn = [&](){
         bool enemyUsed[3] = {false, false, false}; //enemies three action slots
         const std::string pName = "Player";
         const std::string eName = e[stage].getname();
         battleLog.push_back("Turn " + std::to_string(turnNumber) + ":"); //Separates battle log by turn.
 
-    // trigger player slots form left to right 
+    // trigger player slots form left to right
     for (int i = 0; i < 3; ++i) {
         card* playerCard = playerSlots[i].c;
         if (!playerCard) continue; // stops if no card in slot
@@ -752,7 +778,7 @@ int main() {
         int target = playerSlots[i].target;
         card* enemyCard = (target >= 0 && target < 3) ? enemySlots[target].c : nullptr;
 
-        // battle log stuffs 
+        // battle log stuffs
         // damage calc etc is done in resolveClash() and resolveUnopposed
         if (enemyCard) { // for clashes
             battleLog.push_back(resolveClash(playerCard, enemyCard, p, e[stage], pName, eName));
@@ -773,7 +799,7 @@ int main() {
         } else if (playerCard->getProperty() == CardProperty::draw) { // draw X cards
 
             for (int j = 0; j < playerCard->getPropertyVal(); ++j) { //do x times
-                
+
                 // Doesn't draw if hand limit is reached.
                 if (p.deck().getHand().size() < 7) {
 
@@ -815,6 +841,7 @@ int main() {
 
     // cycle through enemy actions to resolve untargeted cards and enemy effects
     for (int i = 0; i < 3; ++i) {
+        if (!enemySlots[i].c) continue; // they call me the Bugfixer...
 
         // untargeted cards
         if (enemySlots[i].c && !enemyUsed[i]) {
@@ -863,7 +890,7 @@ int main() {
 
 
     // 3. clean up: played cards go back to the deck, slots empty
-    // send used cards back to deck 
+    // send used cards back to deck
     for (Slot& slot : playerSlots) {
         if (slot.c) {
             p.deck().returnCardToDeck(slot.c);
@@ -871,48 +898,47 @@ int main() {
         slot.c = nullptr; slot.target = -1; slot.arrowT = 0.f; slot.arriving = false;
     }
     for (Slot& slot : enemySlots){
-        slot.c = nullptr; slot.target = -1; 
+        slot.c = nullptr; slot.target = -1;
     }
     arrowOrder.clear();
-    selectedCard = -1;  //reset to unselected 
+    selectedCard = -1;  //reset to unselected
     selectedSlot = -1;
 
     //start of next turn prep
     e[stage].activateTurnStart();   // poison etc. + resets enemy block
     p.activateTurnStart();   // energy back to 3, status effects, draws a card
 
-    
+
     //Resetting arrays that hold info for preventing enemy slot from being targeted multiple times at once.
     for (int i = 0; i < 3; i++) {
         enemySlotSelected[i] = false;
         playerSlotTarget[i] = -1;
     }
-    // check if killed enemy 
-        if  (e[stage].getHealth() == 0 && !(stage == e.size())) {
-            stage++;// shift new enemy in
+    // checking if killed ememy
+        if (e[stage].getHealth() == 0 && stage + 1 < static_cast<int>(e.size())) {
+            stage++;// shifts new ememy in
         }
     enemyTurn(e[stage]);         // refill enemy slots
     syncHand();
     };
 
-
     auto playClashes = [&]() {
 
         //make one ClashAnimation per player card, then one per untargeted enemy card
         std::vector<ClashAnimation> list;
-        bool targeted[3] = {false, false, false}; //enemy slots to check against 
+        bool targeted[3] = {false, false, false}; //enemy slots to check against
 
         // go through playerSlots cards:
-        // - create new clash animation 
+        // - create new clash animation
         for (int i = 0; i < 3; ++i) {
             if (!playerSlots[i].c) continue;
 
-            ClashAnimation anim; //create clash animation for this slot 
+            ClashAnimation anim; //create clash animation for this slot
 
-            // add cards 
+            // add cards
             anim.playerCard = playerSlots[i].c;
             anim.playerStart = playerSlots[i].pos;
-            
+
             int tg = playerSlots[i].target;
             if (tg >= 0 && tg < 3 && enemySlots[tg].c) { // check target is a slot
                 anim.enemyCard = enemySlots[tg].c;
@@ -930,19 +956,22 @@ int main() {
             a.enemyStart = enemySlots[i].pos;
             list.push_back(a);
         }
-        if (list.empty()) return; // no cards in action slots 
+        if (list.empty()) return; // no cards in action slots
 
 
-        
+
         //take a snapshot of the scene and copy use it as a texture so we dont need to redraw every time
         window.clear(sf::Color::Black);
-        
-        // Redraw the main things, hand isnt included 
+
+        // Redraw the main things, hand isnt included
         window.draw(cave);
 
-        drawCharacter(window, font, playerPos, blue, "Player", p.getHealth(), playerShownHp,
-                    playerMaxHp, p.getBlock(), playerIcons, iconTextures);
-        drawCharacter(window, font, enemyPos, red, e[stage].getname(), e[stage].getHealth(),
+        //draws my new characters ! yay!
+        //added 1.4f so the player remains 40% bigger during clashes
+        //CHANGE alongside otherscale
+        drawCharacter(window, font, playerPos, attackTex, "Player", p.getHealth(), playerShownHp,
+                    playerMaxHp, p.getBlock(), playerIcons, iconTextures, 1.4f, 60.f);  //60 move the sprite down
+        drawCharacter(window, font, enemyPos, enemyTex, e[stage].getname(), e[stage].getHealth(),
                     enemyShownHp, e[stage].getMaxHealth(), e[stage].getBlock(), enemyIcons, iconTextures);
 
         for (int i = 0; i < 3; ++i) {
@@ -951,8 +980,8 @@ int main() {
         }
         drawBattleLog(window, font, battleLog);
 
-        
-        // Take snapshow 
+
+        // Take snapshow
         sf::Texture snapshot(window.getSize());
         snapshot.update(window);
         sf::Sprite background(snapshot);
@@ -970,14 +999,14 @@ int main() {
 
         //one clash at a time
         for (ClashAnimation& a : list) {
-            a.t = 0.f;  // start time at 0 
+            a.t = 0.f;  // start time at 0
             clk.restart();
 
             while (window.isOpen() && a.t < 1.f) {
-           
+
                 a.t += clk.restart().asSeconds() / 1.f;   //1.5 = seconds per clash
-                float t = std::min(a.t, 1.f); 
-                float fly = std::min(t / 0.3f, 1.f);  
+                float t = std::min(a.t, 1.f);
+                float fly = std::min(t / 0.3f, 1.f);
                 bool showNumber = t >= 0.3f;                         //rest = hold with the number shown
 
                 window.draw(background);   // show the snapshot of window
@@ -1004,7 +1033,7 @@ int main() {
                         }
                     }
 
-                    // show the attack value number after icon stopped moving 
+                    // show the attack value number after icon stopped moving
                     if (showNumber) {
                         sf::Text number(font, std::to_string(c->getAttack()), 48);
                         number.setStyle(sf::Text::Bold);
@@ -1014,11 +1043,11 @@ int main() {
                         number.setOutlineThickness(1.9f);
                         window.draw(number);
 
-                    
+
                     }
 
-                };                
-                // draw cards side by side if there a two. otherwise draw in 
+                };
+                // draw cards side by side if there a two. otherwise draw in
                 bool both = a.playerCard && a.enemyCard;
                 drawSide(a.playerCard, a.playerStart, both ? center.x - 90.f : center.x);
                 drawSide(a.enemyCard,  a.enemyStart,  both ? center.x + 90.f : center.x);
@@ -1033,12 +1062,12 @@ int main() {
     const float cardLift = 40.f;   //how far hovered card rises
     const float handY = 720.f - cardSize.y - 10.f;
     const float handCenterX = 450.f;  //hand sits between the energy circle and the turn button
- 
+
     auto handStartX = [&]() {
         float w = cardStep * (static_cast<float>(hand.size()) - 1.f) + cardSize.x;
         return handCenterX - w / 2.f;
     };
- 
+
     //checks which cards under the point (right to left)
     //to determine which card was clicked
     auto cardAt = [&](sf::Vector2f pt) {
@@ -1048,7 +1077,7 @@ int main() {
         }
         return -1;
     };
- 
+
     //begin turn button
     const sf::Vector2f turnButtonPos(740.f, 610.f);
     const sf::Vector2f turnButtonSize(240.f, 70.f);
@@ -1056,7 +1085,7 @@ int main() {
     turnButton.setPosition(turnButtonPos);
     turnButton.setOutlineThickness(3.f);
     turnButton.setOutlineColor(sf::Color::Black);
- 
+
     //energy circle
     const float energyRadius = 50.f;
     const sf::Vector2f energyPos(40.f, 540.f + (70.f - energyRadius));
@@ -1065,14 +1094,14 @@ int main() {
     energyCircle.setFillColor(sf::Color(255, 244, 163));  // pastel yellow
     energyCircle.setOutlineThickness(4.f);
     energyCircle.setOutlineColor(sf::Color(30, 30, 30));
- 
+
     //card lift animation
     //each card remembers the raise height its @
     //every frame it moves a fraction of the way to where it should be
     std::map<card*, float> liftAmount;
     const float cardAnimSpeed = 18.f;  //increase num for faster
     sf::Clock clock;
- 
+
     //card flight animation
     //playing a card = it flies from your hand and SLAMS! into the slot
     //right clicking a played card = returns to ur hand = animated to come back
@@ -1080,7 +1109,7 @@ int main() {
     const float slamTime = 0.32f;     //seconds for hand -> slot
     const float returnTime = 0.28f;   //seconds for slot -> hand
     const float arrowTime = 0.3f;     //seconds for a target arrow to draw out
- 
+
     //true while this card is mid-flight back 2 ur hand
     //so hand skips drawing it so it isnt doubled
     auto isReturning = [&](card* c) {
@@ -1101,7 +1130,7 @@ int main() {
             if (p.getHealth() <= 0) {
                 continue;
             }
-        
+
             //CHANGE
             //test keys for the health bar drain
             //DELETE THESE WHEN U LINK IT UP TO REAL DAMAGE
@@ -1134,7 +1163,7 @@ int main() {
                                 break;
                             }
                         }
-                        
+
 
                         for (const Slot& s : playerSlots) {
                             if (s.target >= 0) {
@@ -1157,7 +1186,7 @@ int main() {
                         int c = cardAt(m);
                         int ps = slotAt(playerSlots, m);
                         int es = slotAt(enemySlots, m);
- 
+
                         if (c != -1) {
                             //if this card was still gliding back to your hand just let it land instantly
                             card* clicked = hand[c];
@@ -1176,8 +1205,8 @@ int main() {
                             } else if (selectedCard != -1 && playerSlots[ps].c == nullptr && p.getEnergy() >= hand[selectedCard]->getCost()) {
                                 //works out where the card is drawn right now (with its lift + grow)
                                 //so the flight starts exactly from there
-                                p.removEnergy(hand[selectedCard]->getCost());    //remove energy 
-                                
+                                p.removEnergy(hand[selectedCard]->getCost());    //remove energy
+
 
                                 card* played = hand[selectedCard];
                                 if (played->getAttackType() == ATKTYPE::def){}
@@ -1187,7 +1216,7 @@ int main() {
                                                   handY - lift - (sz.y - cardSize.y));
                                 flights.push_back(FlyingCard{played, true, ps, from, sz, 0.f});
                                 liftAmount[played] = 0.f;  //so it starts at rest if it comes back later
- 
+
                                 //places the card into a box if it is empty
                                 playerSlots[ps].c = played;
                                 playerSlots[ps].arriving = true;  //slot looks empty until the card lands
@@ -1210,8 +1239,10 @@ int main() {
                                         arrowOrder.push_back(selectedSlot);
                                     }
 
-                                    //Resets currently selected player slot's targeted enemy slot. 
-                                    enemySlotSelected[playerSlotTarget[selectedSlot]] = false;
+                                    //Resets currently selected player slot's targeted enemy slot.
+                                    if (playerSlotTarget[selectedSlot] >= 0) {
+                                        enemySlotSelected[playerSlotTarget[selectedSlot]] = false;
+                                    }
                                     //Changes status of selected enemy slot to now being targeted.
                                     enemySlotSelected[es] = true;
                                     //Changes info of currently selected player slot to targeting selected enemy slot.
@@ -1241,9 +1272,11 @@ int main() {
                         playerSlots[ps].target = -1;
                         playerSlots[ps].arrowT = 0.f;
                         arrowOrder.erase(std::remove(arrowOrder.begin(), arrowOrder.end(), ps), arrowOrder.end());
-                        
+
                         //Resets status of enemy slot that right clicked player slot was targeting.
-                        enemySlotSelected[playerSlotTarget[ps]] = false;
+                        if (playerSlotTarget[ps] >= 0) {
+                            enemySlotSelected[playerSlotTarget[ps]] = false;
+                        }
                         //Resets status of which enemy slot right clicked player slot was targeting.
                         playerSlotTarget[ps] = -1;
 
@@ -1256,8 +1289,18 @@ int main() {
 
         //hover state KEEP ORDER HERE
         sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
-        int hoveredCard = cardAt(mouse);
-        bool overButton = turnButton.getGlobalBounds().contains(mouse);
+        //starts the death timer once
+        //clear any selections
+        if (!isDead && p.getHealth() <= 0) {
+            isDead = true;
+            deathClock.restart();
+            selectedCard = -1;
+            selectedSlot = -1;
+            showTargetWarning = false;
+        }
+
+        int hoveredCard = isDead ? -1 : cardAt(mouse);
+        bool overButton = !isDead && turnButton.getGlobalBounds().contains(mouse);
         bool targeting = selectedSlot != -1 && playerSlots[selectedSlot].c != nullptr;
         int hoveredEnemySlot = targeting ? slotAt(enemySlots, mouse) : -1;
         int hoveredPlayerSlot = -1;  //hilight empty blue boxes while a card is selected
@@ -1265,7 +1308,7 @@ int main() {
             int h = slotAt(playerSlots, mouse);
             if (h != -1 && playerSlots[h].c == nullptr) hoveredPlayerSlot = h;
         }
- 
+
         //animate card lift
         float dt = std::min(clock.restart().asSeconds(), 0.05f);  //clamped so a lag spike doesnt jump
         float blend = 1.f - std::exp(-cardAnimSpeed * dt);        //frame rate independent easing
@@ -1275,7 +1318,7 @@ int main() {
             float& current = liftAmount[hand[i]];  //starts at 0 the first time a card is seen
             current += (liftTarget - current) * blend;
         }
- 
+
         //animate flying cards
         for (std::size_t i = 0; i < flights.size();) {
             FlyingCard& f = flights[i];
@@ -1289,7 +1332,7 @@ int main() {
                 ++i;
             }
         }
- 
+
         //animate target arrows drawing out from the player slot
         for (Slot& s : playerSlots) {
             if (s.c != nullptr && s.target != -1 && s.arrowT < 1.f) {
@@ -1309,7 +1352,23 @@ int main() {
         drain(enemyShownHp, e[stage].getHealth());
         window.clear(sf::Color::Black);
         window.draw(cave);
- 
+
+//moved hint and warning text cos i had 2 put the spritedraw stuff -mason
+        //picks which player sprite to show
+        const sf::Texture* playerTex = &idleTex;
+        if (p.getHealth() <= 0) {
+            playerTex = &faintTex;
+        } else if (p.getHealth() * 10 < playerMaxHp * 3) { // under 30% hp = wweak
+            playerTex = &weakTex;
+        }
+        //1.4x scale size CHANGE with other spritescale
+        drawCharacter(window, font, playerPos, *playerTex, "Player", p.getHealth(), playerShownHp, playerMaxHp, p.getBlock(),
+                      playerIcons, iconTextures, 1.4f, 60.f);
+        drawCharacter(window, font, enemyPos, enemyTex, e[stage].getname(), e[stage].getHealth(), enemyShownHp, e[stage].getMaxHealth(), e[stage].getBlock(),
+                      enemyIcons, iconTextures);
+
+        //moved hint stuff here after the characters so the hint text and warning box always draw on top of the sprites
+        //leave here otherwise sprite covers text n stuff and its uggo
         // CHANGE hint text to advise player
         std::string hint = "click a card in your hand to play it !";
         if (selectedCard != -1) {
@@ -1340,20 +1399,14 @@ int main() {
     centerText(warningText, {350.f, 32.f});
     window.draw(warningText);
 }
-        
- 
-        //drawing characters (status icons come from the real poison/madness/burning/bleed/block values)
-        drawCharacter(window, font, playerPos, blue, "Player", p.getHealth(), playerShownHp, playerMaxHp,p.getBlock(),
-                      playerIcons, iconTextures);
-        drawCharacter(window, font, enemyPos, red, e[stage].getname(), e[stage].getHealth(), enemyShownHp, e[stage].getMaxHealth(),e[stage].getBlock(),
-                      enemyIcons, iconTextures);
+
         //action slots
         for (int i = 0; i < 3; ++i) {
             drawSlot(window, font, enemySlots[i], red, false, i == hoveredEnemySlot);
             drawSlot(window, font, playerSlots[i], blue, i == selectedSlot, i == hoveredPlayerSlot);
-        
+
         }
- 
+
         //drawing your hand
         //show order normal cards < selected card < hovered card
         float startX = handStartX();
@@ -1364,21 +1417,21 @@ int main() {
                 int priority = isHovered ? 2 : (isSelected ? 1 : 0);
                 if (priority != pass) continue;
                 if (isReturning(hand[i])) continue;  //its flying back, drawn below instead
- 
+
                 bool raised = isHovered || isSelected;
                 float y = handY - liftAmount[hand[i]];  //animated height instead of a hard jump
- 
+
                 //card grows up to 10% bigger as it rises
                 //grows upwards so the bottom edge stays put
                 float t = liftAmount[hand[i]] / cardLift;  //0 = resting, 1 = fully raised
                 float scale = 1.f + 0.1f * t;
                 sf::Vector2f size = cardSize * scale;
                 float top = y - (size.y - cardSize.y);
- 
+
                 //rounded corners (size, corner radius, points per corner)
                 RoundedRectangle cardShape(size, 5.f, 8);
                 cardShape.setPosition({startX + i * cardStep - (size.x - cardSize.x) / 2.f, top});
- 
+
                 //background art for this card (random pick, stays with the card id)
                 //stretched 2 cards current animated size
                 const sf::Texture& tex = cardTextures[bgFor(hand[i])];
@@ -1390,13 +1443,13 @@ int main() {
                 art.setColor(isSelected ? sf::Color(255, 255, 235)
                                         : (isHovered ? sf::Color(235, 235, 235) : sf::Color(210, 210, 210)));
                 window.draw(art);
- 
+
                 //the rounded shape now only draws the outline on top
                 cardShape.setFillColor(sf::Color::Transparent);
                 cardShape.setOutlineThickness(isSelected ? 6.f : (isHovered ? 5.f : 3.f));
                 cardShape.setOutlineColor(raised ? sf::Color(255, 200, 40) : sf::Color(30, 30, 30));
                 window.draw(cardShape);
- 
+
                 float centerX = startX + i * cardStep + cardSize.x / 2.f;
                 // drawing text on the cards
 
@@ -1406,13 +1459,13 @@ int main() {
                 centerText(nameText, {centerX, top + 25.f});
                 shrinkToFit(nameText, cardSize.x - 16.f);
                 window.draw(nameText);
- 
+
                 // // card id (just below the name)
                 // sf::Text idText(font, "ID: " + std::to_string(hand[i]->iD()), 14);
                 // idText.setFillColor(sf::Color(60, 60, 60));
                 // centerText(idText, {centerX, top + 50.f});
                 // window.draw(idText);
- 
+
                 // attack value (below the id)
                 sf::Text attackDmg(font, "value: " + std::to_string(hand[i]->getAttack()), 14);
                 attackDmg.setFillColor(sf::Color(60, 60, 60));
@@ -1518,7 +1571,7 @@ int main() {
                 }
             }
         }
- 
+
         //flying cards (drawn over the hand and slots)
         for (const FlyingCard& f : flights) {
             float t = std::min(f.t, 1.f);
@@ -1526,7 +1579,7 @@ int main() {
             sf::Vector2f toCenter, toSize;
             sf::Color tint, outlineColor;
             float outlineThickness, pr, bump;
- 
+
             if (f.toSlot) {
                 //slam so its like a quick start then it speeds up into the slot
                 //bump makes the card bigger toward the camera mid-flight then go back down
@@ -1550,14 +1603,14 @@ int main() {
                 outlineColor = sf::Color(30, 30, 30);
                 outlineThickness = 3.f;
             }
- 
+
             //card scales from the center
             sf::Vector2f size = (f.fromSize + (toSize - f.fromSize) * pr) * bump;
             sf::Vector2f center = fromCenter + (toCenter - fromCenter) * pr;
             drawFlyingCard(window, font, cardTextures[bgFor(f.c)], f.c->getName(), center - size / 2.f, size,
                            tint, outlineColor, outlineThickness);
         }
- 
+
         //energy circle
         window.draw(energyCircle);
         sf::Text energyText(font, std::to_string(p.getEnergy()) + "/" + std::to_string(maxEnergy),
@@ -1565,7 +1618,7 @@ int main() {
         energyText.setFillColor(sf::Color::Black);
         centerText(energyText, energyPos + sf::Vector2f(energyRadius, energyRadius));
         window.draw(energyText);
- 
+
         //begin turn button
         turnButton.setFillColor(overButton ? sf::Color(255, 255, 255) : sf::Color(235, 235, 235));
         window.draw(turnButton);
@@ -1573,7 +1626,7 @@ int main() {
         turnText.setFillColor(sf::Color::Black);
         centerText(turnText, turnButtonPos + turnButtonSize / 2.f);
         window.draw(turnText);
- 
+
         //arrows in drawn order (yellow, red, orange)
         for (std::size_t k = 0; k < arrowOrder.size(); ++k) {
             const Slot& s = playerSlots[arrowOrder[k]];
@@ -1584,7 +1637,7 @@ int main() {
                 drawArcArrow(window, from, to, arrowColors[k % 3], easeOutCubic(s.arrowT));  //eased so it shoots out fast then settles
             }
         }
- 
+
         //battle log goes last //do not move this it needs to go last
         drawBattleLog(window, font, battleLog);
 
@@ -1593,7 +1646,9 @@ int main() {
         //new last thing
         //dont move
         //final last
-        if (p.getHealth() <= 0) {
+
+
+        if (isDead && deathClock.getElapsedTime().asSeconds() >= gameOverDelay) {
             window.draw(gameOverScreen);
 
             sf::Text gameOverText(font, "GAME OVER", 120);
@@ -1603,7 +1658,7 @@ int main() {
             centerText(gameOverText, {kWindowW / 2.f, kWindowH / 2.f});
             window.draw(gameOverText);
         }
-
+//ok that one^ is TRUE FINAL LAST DONT REMOVE IT DONT!
         window.display();
     }
     return 0;
