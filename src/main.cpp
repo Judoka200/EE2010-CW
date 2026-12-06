@@ -723,10 +723,6 @@ int main() {
  
     bool showTargetWarning = false;
 
-    //Arrays for holding info for making sure enemy slots can't be targeted multiple times at once.
-    bool enemySlotSelected[3] = {false, false, false}; //Records whether an enemy slot is currently targeted.
-    int playerSlotTarget[3] = {-1, -1, -1}; //Records which enemy slot a player slot was targeting. Needed for when right clicking player slots.
-
     //determines the color of the arrows drawn from your action slot to theirs
     //1st arrow = yellow, 2nd = red, 3rd = orange
     std::vector<int> arrowOrder;
