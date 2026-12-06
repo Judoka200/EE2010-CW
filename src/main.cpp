@@ -716,7 +716,11 @@ int main() {
     std::vector<Slot> enemySlots = makeSlots(enemyPos.x + 70.f);
     int selectedCard = -1;  //card thats selected (-1=none)
     int selectedSlot = -1;  //slot thats selected (-1=none)
-
+    
+    //Arrays for holding info for making sure enemy slots can't be targeted multiple times at once.
+    bool enemySlotSelected[3] = {false, false, false}; //Records whether an enemy slot is currently targeted.
+    int playerSlotTarget[3] = {-1, -1, -1}; //Records which enemy slot a player slot was targeting. Needed for when right clicking player slots.
+ 
     bool showTargetWarning = false;
 
     //Arrays for holding info for making sure enemy slots can't be targeted multiple times at once.
